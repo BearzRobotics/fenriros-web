@@ -1,0 +1,18 @@
+---
+.title = "New Blog!",
+.date = .date("2026-02-28T17:37:40"),
+.authors = ["Dakota James owen Keeler"],
+.layout = "post.shtml",
+.draft = false,
+--- 
+
+Welcome to the new site using the zine static site generator. I'm still pretty new to blogging 
+with only one published blog so far on [medium](https://medium.com/p/1f3241305981). Though that
+blog post will be ported over here.
+
+
+Otherwise join me on this adventure as we explore Linux, programming, homesteading , religion and anything that catches my eye for the day.
+
+
+Sincerely, a concrete worker.   
+*May the peace and grace of our Lord be with you.*  

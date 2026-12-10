@@ -1,0 +1,7 @@
+---
+.title = "Blog",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "blog.shtml",
+---
+
+News and notes about FenrirOS. Posts from the maintainer's earlier blog (dakotajkeeler.com, 2026) are kept in the [archive](/blog/archive/).

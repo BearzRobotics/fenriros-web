@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title id="title"></title>
+    <title id="title"><super></title>
     <link rel="stylesheet" href="/style.css">
     <link rel="icon" type="image/svg+xml" href="/img/wolf.svg">
   </head>
@@ -12,12 +12,13 @@
       <a class="brand" href="/"><img src="/img/wolf.svg" alt="">FenrirOS</a>
       <nav>
         <a href="/downloads/">Downloads</a>
+        <a href="/blog/">Blog</a>
         <a href="/about/">About</a>
         <a href="/packages/">Packages</a>
         <a href="https://github.com/BearzRobotics">Source</a>
       </nav>
     </header>
-    <main id="content"></main>
+    <main id="content"><super></main>
     <footer>FenrirOS is free software. This site is a work in progress.</footer>
   </body>
 </html>

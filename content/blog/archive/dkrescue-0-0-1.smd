@@ -1,0 +1,5836 @@
+---
+.title = "DKRescue -- v0.0.1",
+.date = .date("2026-03-02T16:03:05"),
+.authors = ["Dakota James Owen Keeler"],
+.layout = "post.shtml",
+.draft = false,
+---
+
+This is a self made resuce disk, with inspiration taking from System RescueCD. The aim of this is to have an
+all around useful toolkit to keep in your back pockett. 
+
+The system is based off from Musl/Dinit to further my Linux From Scratch experiment, and provided another more
+modern tool for my uncle to use insted of a really old System RescueCD. -- As he hates the new ones based on Arch and 
+systemd.
+
+Naturally you can just download dkrescue, however, if you desire to build it from scratch, my build notes are below. 
+As this is not based off from another distrobution.
+
+
+
+# Setup working environment
+```bash
+mkdir -pv ~/dkrescue && cd ~/dkrescue/
+mkdir -pv rootfs && cd rootfs
+
+export MLFS=$HOME/dkrescue
+export ROOTFS=$HOME/dkrescue/rootfs
+export MLFS_TGT=x86_64-dkrescue-linux-musl
+
+# Core top-level directories
+mkdir -vp "$ROOTFS"/{boot,dev,proc,sys,run,tmp,home,mnt,etc,opt,packages}
+
+# Our init dir
+mkdir -vp "$ROOTFS"/etc/init.d
+
+# /usr — merged hierarchy, single-lib
+mkdir -vp "$ROOTFS/usr"/{bin,sbin,lib,share}
+
+# /var — variable data
+mkdir -vp "$ROOTFS/var"/{log,run,cache,tmp,lib}
+
+# Permissions
+chmod 0755 "$ROOTFS"
+chmod 1777 "$ROOTFS/tmp" "$ROOTFS/var/tmp"
+
+# symlink our rootlevel dirs for backwards compatibility
+ln -sv usr/bin "$ROOTFS/bin"
+ln -sv usr/sbin "$ROOTFS/sbin"
+ln -sv usr/lib "$ROOTFS/lib"
+ln -sv usr/lib "$ROOTFS/lib64"
+ln -sv lib "$ROOTFS/usr/lib64"
+```
+
+# Get our source
+This is going to be just enough packages to let us chroot in and have some room to play.
+As you'll be able to glean from this exercise it the program you want to build is written in c
+and doesn't too heavily rely on GNUism it should build just fine either statically or dynamically
+allowing you to customize your bare bones linux system to your hearts content.
+
+```bash
+cd $ROOTFS/packages
+## get some packages
+In case you don't have all the packages from the previous run this will contain all the packages were going 
+to build. If you still have the old extracted packages in /packages you need to delete the extracted source. 
+That way the old builds do not pollute our new system.
+```sh
+cd $ROOTFS/packages
+wget -nc https://cmake.org/files/v4.0/cmake-4.0.0.tar.gz
+wget -nc https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.2p1.tar.gz
+wget -nc https://downloads.sourceforge.net/project/net-tools/net-tools-2.10.tar.xz
+wget -nc https://github.com/openssl/openssl/releases/download/openssl-3.6.1/openssl-3.6.1.tar.gz
+wget -nc https://github.com/llvm/llvm-project/archive/refs/tags/llvmorg-21.1.8.tar.gz
+git clone https://github.com/chimera-linux/libatomic-chimera.git
+wget -nc https://www.samba.org/ftp/rsync/src/rsync-3.4.1.tar.gz
+wget -nc http://gondor.apana.org.au/~herbert/dash/files/dash-0.5.12.tar.gz
+wget -nc https://musl.libc.org/releases/musl-1.2.5.tar.gz
+wget -nc https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.19.tar.xz
+wget -nc https://github.com/davmac314/dinit/releases/download/v0.20.0/dinit-0.20.0.tar.xz
+wget -nc https://download.savannah.gnu.org/releases/acl/acl-2.3.2.tar.xz
+wget -nc https://download.savannah.gnu.org/releases/attr/attr-2.5.2.tar.gz
+wget -nc https://ftp.gnu.org/gnu/autoconf/autoconf-2.72.tar.xz
+wget -nc https://ftp.gnu.org/gnu/automake/automake-1.17.tar.xz
+wget -nc https://ftpmirror.gnu.org/bash/bash-5.3.tar.gz
+wget -nc https://github.com/gavinhoward/bc/releases/download/7.0.3/bc-7.0.3.tar.xz
+wget -nc https://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.xz
+wget -nc https://www.sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz
+wget -nc https://github.com/libcheck/check/releases/download/0.15.2/check-0.15.2.tar.gz
+wget -nc https://ftp.gnu.org/gnu/coreutils/coreutils-9.6.tar.xz
+wget -nc https://dbus.freedesktop.org/releases/dbus/dbus-1.16.0.tar.xz
+wget -nc https://ftp.gnu.org/gnu/dejagnu/dejagnu-1.6.3.tar.gz
+wget -nc https://ftp.gnu.org/gnu/diffutils/diffutils-3.11.tar.xz
+wget -nc https://downloads.sourceforge.net/project/e2fsprogs/e2fsprogs/v1.47.2/e2fsprogs-1.47.2.tar.gz
+wget -nc https://sourceware.org/ftp/elfutils/0.192/elfutils-0.192.tar.bz2
+wget -nc https://sourceforge.net/projects/expat/files/expat/2.7.4/expat-2.7.4-RENAMED-VULNERABLE-PLEASE-USE-2.7.5-INSTEAD.tar.xz
+wget -nc https://prdownloads.sourceforge.net/expect/expect5.45.4.tar.gz
+wget -nc https://astron.com/pub/file/file-5.46.tar.gz
+wget -nc https://ftp.gnu.org/gnu/findutils/findutils-4.10.0.tar.xz
+wget -nc https://github.com/westes/flex/releases/download/v2.6.4/flex-2.6.4.tar.gz
+wget -nc https://pypi.org/packages/source/f/flit-core/flit_core-3.11.0.tar.gz
+wget -nc https://ftp.gnu.org/gnu/gawk/gawk-5.3.1.tar.xz
+wget -nc https://ftp.gnu.org/gnu/gdbm/gdbm-1.24.tar.gz
+wget -nc https://ftp.gnu.org/gnu/gettext/gettext-0.24.tar.xz
+wget -nc https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz
+wget -nc https://ftp.gnu.org/gnu/gperf/gperf-3.1.tar.gz
+wget -nc https://ftp.gnu.org/gnu/grep/grep-3.11.tar.xz
+wget -nc https://ftp.gnu.org/gnu/groff/groff-1.23.0.tar.gz
+wget -nc https://ftp.gnu.org/gnu/grub/grub-2.12.tar.xz
+wget -nc https://ftp.gnu.org/gnu/gzip/gzip-1.13.tar.xz
+wget -nc https://github.com/Mic92/iana-etc/releases/download/20250123/iana-etc-20250123.tar.gz
+wget -nc https://ftp.gnu.org/gnu/inetutils/inetutils-2.6.tar.xz
+wget -nc https://github.com/void-linux/musl-fts/archive/refs/tags/v1.2.7.tar.gz
+wget -nc https://launchpad.net/intltool/trunk/0.51.0/+download/intltool-0.51.0.tar.gz
+wget -nc https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-6.18.0.tar.xz
+wget -nc https://pypi.org/packages/source/J/Jinja2/jinja2-3.1.5.tar.gz
+wget -nc https://www.kernel.org/pub/linux/utils/kbd/kbd-2.7.1.tar.xz
+wget -nc https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.tar.xz
+wget -nc https://www.greenwoodsoftware.com/less/less-668.tar.gz
+wget -nc https://www.linuxfromscratch.org/lfs/downloads/12.3/lfs-bootscripts-20240825.tar.xz
+wget -nc https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.77.tar.xz
+wget -nc https://github.com/libffi/libffi/releases/download/v3.4.7/libffi-3.4.7.tar.gz
+wget -nc https://download.savannah.gnu.org/releases/libpipeline/libpipeline-1.5.8.tar.gz
+wget -nc https://ftp.gnu.org/gnu/libtool/libtool-2.5.4.tar.xz
+wget -nc https://github.com/lz4/lz4/releases/download/v1.10.0/lz4-1.10.0.tar.gz
+wget -nc https://ftp.gnu.org/gnu/m4/m4-1.4.19.tar.xz
+wget -nc https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz
+wget -nc https://download.savannah.gnu.org/releases/man-db/man-db-2.13.0.tar.xz
+wget -nc https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.12.tar.xz
+wget -nc https://pypi.org/packages/source/M/MarkupSafe/markupsafe-3.0.2.tar.gz
+wget -nc https://github.com/mesonbuild/meson/releases/download/1.7.0/meson-1.7.0.tar.gz
+wget -nc https://ftp.gnu.org/gnu/mpc/mpc-1.3.1.tar.gz
+wget -nc https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.1.tar.xz
+wget -nc https://invisible-mirror.net/archives/ncurses/ncurses-6.5.tar.gz
+wget -nc https://github.com/ninja-build/ninja/archive/v1.12.1/ninja-1.12.1.tar.gz
+wget -nc https://ftp.gnu.org/gnu/patch/patch-2.7.6.tar.xz
+wget -nc https://www.cpan.org/src/5.0/perl-5.40.1.tar.xz
+wget -nc https://distfiles.ariadne.space/pkgconf/pkgconf-2.3.0.tar.xz
+wget -nc https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-4.0.5.tar.xz
+wget -nc https://sourceforge.net/projects/psmisc/files/psmisc/psmisc-23.7.tar.xz
+wget -nc https://www.python.org/ftp/python/3.14.3/Python-3.14.3.tar.xz
+wget -nc https://www.python.org/ftp/python/doc/3.14.3/python-3.14.3-docs-html.tar.bz2
+wget -nc https://ftp.gnu.org/gnu/readline/readline-8.2.13.tar.gz
+wget -nc https://ftp.gnu.org/gnu/sed/sed-4.9.tar.xz
+wget -nc https://pypi.org/packages/source/s/setuptools/setuptools-82.0.0.tar.gz
+wget -nc https://github.com/shadow-maint/shadow/releases/download/4.19.3/shadow-4.19.3.tar.xz
+wget -nc https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz
+wget -nc https://downloads.sourceforge.net/tcl/tcl8.6.16-src.tar.gz
+wget -nc https://downloads.sourceforge.net/tcl/tcl8.6.16-html.tar.gz
+wget -nc https://ftp.gnu.org/gnu/texinfo/texinfo-7.2.tar.xz
+wget -nc https://www.iana.org/time-zones/repository/releases/tzdata2025a.tar.gz
+wget -nc https://anduin.linuxfromscratch.org/LFS/udev-lfs-20230818.tar.xz
+wget -nc https://www.kernel.org/pub/linux/utils/util-linux/v2.41/util-linux-2.41.3.tar.xz
+wget -nc https://github.com/vim/vim/archive/v9.1.1166/vim-9.1.1166.tar.gz
+wget -nc https://pypi.org/packages/source/w/wheel/wheel-0.46.3.tar.gz
+wget -nc https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-2.47.tar.gz
+wget -nc https://github.com//tukaani-project/xz/releases/download/v5.8.2/xz-5.8.2.tar.xz
+wget -nc https://zlib.net/fossils/zlib-1.3.1.tar.gz
+wget -nc https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/lfs/12.3/bzip2-1.0.8-install_docs-1.patch
+wget -nc https://www.linuxfromscratch.org/patches/lfs/12.3/coreutils-9.6-i18n-1.patch
+wget -nc https://www.linuxfromscratch.org/patches/lfs/12.3/kbd-2.7.1-backspace-1.patch
+wget -nc https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz
+wget -nc https://github.com/rockdaboot/libpsl/releases/download/0.21.5/libpsl-0.21.5.tar.gz
+wget -nc https://ftp.gnu.org/gnu/libidn/libidn2-2.3.4.tar.gz
+wget -nc https://ftp.gnu.org/gnu/libunistring/libunistring-1.2.tar.gz
+wget -nc https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz
+wget -nc https://curl.se/download/curl-8.0.1.tar.xz
+wget -nc https://github.com/lfs-book/make-ca/archive/v1.15/make-ca-1.15.tar.gz
+wget -nc https://github.com/p11-glue/p11-kit/releases/download/0.24.1/p11-kit-0.24.1.tar.xz
+wget -nc https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.20.0.tar.gz
+wget -nc https://downloads.sourceforge.net/dos2unix/dos2unix-7.5.4.tar.gz
+wget -nc https://github.com/NetworkConfiguration/dhcpcd/releases/download/v10.3.0/dhcpcd-10.3.0.tar.xz
+wget -nc https://cpan.metacpan.org/authors/id/C/CH/CHRISN/Net-SSLeay-1.94.tar.gz
+wget -nc https://www.cpan.org/authors/id/S/SU/SULLR/IO-Socket-SSL-2.098.tar.gz
+wget -nc https://www.eecis.udel.edu/~ntp/ntp_spool/ntp4/ntp-4.2/ntp-4.2.8p18.tar.gz
+wget -nc https://github.com/libevent/libevent/releases/download/release-2.1.12-stable/libevent-2.1.12-stable.tar.gz
+wget -nc http://ftp.gnu.org/gnu/mtools/mtools-4.0.48.tar.gz
+wget -nc https://ftp.gnu.org/gnu/cpio/cpio-2.15.tar.bz2
+wget -nc https://github.com/argp-standalone/argp-standalone/archive/refs/tags/1.5.0.tar.gz
+wget -nc https://github.com/void-linux/musl-obstack/archive/refs/tags/v1.2.3.tar.gz -O musl-obstack-1.2.3.tar.gz
+wget -nc https://git.sr.ht/~sircmpwn/scdoc/archive/1.11.2.tar.gz -O scdoc-1.11.2.tar.gz
+wget -nc https://ftp.gnu.org/gnu/which/which-2.23.tar.gz
+wget -nc https://pagure.io/libaio/archive/libaio-0.3.113/libaio-0.3.113.tar.gz
+wget -nc https://sourceware.org/ftp/lvm2/LVM2.2.03.30.tgz
+wget -nc https://github.com/eudev-project/eudev/releases/download/v3.2.14/eudev-3.2.14.tar.gz
+wget -nc http://anduin.linuxfromscratch.org/LFS/udev-lfs-20171102.tar.xz
+wget -nc https://github.com/libfuse/libfuse/releases/download/fuse-3.18.1/fuse-3.18.1.tar.gz
+wget -nc https://downloads.sourceforge.net/libpng/libpng-1.6.46.tar.xz
+wget -nc https://downloads.sourceforge.net/freetype/freetype-2.13.3.tar.xz
+wget -nc https://downloads.sourceforge.net/freetype/freetype-doc-2.13.3.tar.xz
+wget -nc https://mandoc.bsd.lv/snapshots/mandoc.tar.gz
+wget -nc https://github.com/rhboot/efivar/archive/39/efivar-39.tar.gz
+wget -nc https://github.com/rhboot/efibootmgr/archive/18/efibootmgr-18.tar.gz
+wget -nc https://ftp.osuosl.org/pub/rpm/popt/releases/popt-1.x/popt-1.19.tar.gz
+wget -nc https://unifoundry.com/pub/unifont/unifont-16.0.01/font-builds/unifont-16.0.01.pcf.gz
+wget -nc https://github.com/unicode-org/icu/releases/download/release-78.2/icu4c-78.2-sources.tgz
+wget -nc https://dist.libuv.org/dist/v1.50.0/libuv-v1.50.0.tar.gz
+wget -nc https://gcc.gnu.org/pub/gcc/releases/gcc-15.2.0/gcc-15.2.0.tar.gz
+wget -nc https://download.gnome.org/sources/libxml2/2.13/libxml2-2.13.6.tar.xz
+wget -nc https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.bz2
+wget -nc https://ftp.gnu.org/gnu/nettle/nettle-3.10.1.tar.gz
+wget -nc https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz
+wget -nc https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.xz
+wget -nc https://github.com/swig/swig/archive/refs/tags/v4.4.1.tar.gz
+wget -nc https://sourceware.org/pub/binutils/releases/binutils-2.44.tar.xz
+wget -nc http://links.twibright.com/download/links-2.30.tar.bz2
+wget -nc https://github.com/rkd77/elinks/releases/download/v0.19.1/elinks-0.19.1.tar.xz
+wget -nc https://github.com/troglobit/sysklogd/releases/download/v2.7.2/sysklogd-2.7.2.tar.gz
+wget -nc https://github.com/BearzRobotics/lfs-dinit/archive/refs/tags/12.3.tar.gz
+wget -nc https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz
+wget -nc https://sqlite.org/2026/sqlite-autoconf-3510200.tar.gz
+wget -nc https://anduin.linuxfromscratch.org/LFS/sqlite-doc-3510200.tar.xz
+wget -nc https://github.com/tuxera/ntfs-3g/archive/2022.10.3/ntfs-3g-2022.10.3.tar.gz
+wget -nc https://www.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs/btrfs-progs-v6.17.1.tar.xz
+wget -nc https://jfs.sourceforge.net/project/pub/jfsutils-1.1.15.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/jfsutils-1.1.15-gcc10_fix-1.patch
+wget -nc https://lttng.org/files/urcu/userspace-rcu-0.15.6.tar.bz2
+wget -nc https://github.com/benhoyt/inih/archive/r62/inih-r62.tar.gz
+wget -nc https://www.kernel.org/pub/linux/utils/fs/xfs/xfsprogs/xfsprogs-6.18.0.tar.xz
+wget -nc https://files.pythonhosted.org/packages/source/d/docutils/docutils-0.22.4.tar.gz
+wget -nc https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/glib-2.86.4-upstream_fixes-1.patch
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/glib-skip_warnings-1.patch
+wget -nc https://download.gnome.org/sources/gobject-introspection/1.86/gobject-introspection-1.86.0.tar.xz
+wget -nc https://github.com/libfuse/sshfs/releases/download/sshfs-3.7.5/sshfs-3.7.5.tar.xz
+wget -nc https://www.kernel.org/pub/linux/utils/raid/mdadm/mdadm-4.4.tar.xz
+wget -nc https://downloads.sourceforge.net/smartmontools/smartmontools-7.5.tar.gz
+wget -nc https://github.com/libusb/libusb/releases/download/v1.0.29/libusb-1.0.29.tar.bz2
+wget -nc https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.59.tar.bz2
+wget -nc https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.0.tar.bz2
+wget -nc https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz
+wget -nc https://www.gnupg.org/ftp/gcrypt/libksba/libksba-1.6.7.tar.bz2
+wget -nc https://www.gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.2.tar.bz2
+wget -nc https://git.openldap.org/openldap/openldap/-/archive/LMDB_0.9.35/LMDB_0.9.35.tar.bz2
+wget -nc https://github.com/cyrusimap/cyrus-sasl/releases/download/cyrus-sasl-2.1.28/cyrus-sasl-2.1.28.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/cyrus-sasl-2.1.28-gcc15_fixes-1.patch
+wget -nc https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.12.tgz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/openldap-2.6.12-consolidated-1.patch
+wget -nc https://www.gnupg.org/ftp/gcrypt/gnupg/gnupg-2.5.17.tar.bz2
+wget -nc https://downloads.sourceforge.net/gptfdisk/gptfdisk-1.0.10.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/gptfdisk-1.0.10-convenience-1.patch
+wget -nc https://www.zsh.org/pub/zsh-5.9.tar.xz
+wget -nc https://github.com/martijnvanbrummelen/nwipe/archive/refs/tags/v0.40.tar.gz
+wget -nc https://github.com/hyperrealm/libconfig/archive/refs/tags/v1.8.2.tar.gz
+wget -nc https://github.com/cgsecurity/testdisk/archive/refs/tags/v7.2.tar.gz
+wget -nc https://github.com/plougher/squashfs-tools/releases/download/4.7.5/squashfs-tools-4.7.5.tar.gz
+wget -nc https://mirror.team-cymru.com/gnu/ddrescue/ddrescue-1.30.tar.lz
+wget -nc https://sourceforge.net/projects/myrescue/files/myrescue/myrescue-0.9.8/myrescue-0.9.8.tar.gz
+wget -nc https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/secure-delete/3.1-12build1/secure-delete_3.1.orig.tar.gz
+wget -nc https://github.com/hramrach/lm-sensors/archive/V3-6-2/lm-sensors-3-6-2.tar.gz
+wget -nc https://sg.danny.cz/sg/p/sg3_utils-1.48.tar.xz
+wget -nc https://github.com/vcrhonek/hwdata/archive/v0.404/hwdata-0.404.tar.gz
+wget -nc https://kernel.org/pub/linux/utils/usb/usbutils/usbutils-019.tar.xz
+wget -nc https://mj.ucw.cz/download/linux/pci/pciutils-3.14.0.tar.gz
+wget -nc https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz
+wget -nc https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-doc-3.12.0.tar.gz
+wget -nc https://hewlettpackard.github.io/wireless-tools/wireless_tools.29.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/wireless_tools-29-fix_iwlist_scanning-1.patch
+wget -nc https://www.kernel.org/pub/software/network/iw/iw-6.17.tar.xz
+wget -nc https://downloads.sourceforge.net/hdparm/hdparm-9.65.tar.gz
+wget -nc https://ftpmirror.gnu.org/parted/parted-3.6.tar.xz
+wget -nc https://github.com/exfatprogs/exfatprogs/releases/download/1.3.2/exfatprogs-1.3.2.tar.gz
+wget -nc https://github.com/tmux/tmux/releases/download/3.6a/tmux-3.6a.tar.gz
+wget -nc https://s3.amazonaws.com/json-c_releases/releases/json-c-0.18.tar.gz
+wget -nc https://www.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.4.tar.xz
+wget -nc https://github.com/esnet/iperf/releases/download/3.20/iperf-3.20.tar.gz
+wget -nc https://nmap.org/dist/nmap-7.99.tar.bz2
+wget -nc https://files.pythonhosted.org/packages/source/b/build/build-1.4.0.tar.gz
+wget -nc https://files.pythonhosted.org/packages/source/p/pyproject-hooks/pyproject_hooks-1.2.0.tar.gz
+wget -nc https://download.gnome.org/sources/pygobject/3.54/pygobject-3.54.5.tar.gz
+wget -nc https://www.lua.org/ftp/lua-5.4.8.tar.gz
+wget -nc https://www.linuxfromscratch.org/patches/blfs/13.0/lua-5.4.8-shared_library-1.patch
+wget -nc https://www.libssh2.org/download/libssh2-1.11.1.tar.gz
+wget -nc https://www.tcpdump.org/release/libpcap-1.10.6.tar.gz
+wget -nc https://github.com/cjlin1/liblinear/archive/v250/liblinear-250.tar.gz
+wget -nc https://downloads.sourceforge.net/traceroute/traceroute-2.1.6.tar.gz
+wget -nc https://github.com/ofalk/libdnet/archive/refs/tags/libdnet-1.18.2.tar.gz
+wget -nc https://github.com/libnet/libnet/releases/download/v1.3/libnet-1.3.tar.gz
+wget -nc https://sourceforge.net/projects/extundelete/files/extundelete/0.2.4/extundelete-0.2.4.tar.bz2
+wget -nc https://sourceforge.net/projects/foremost/files/foremost/1.5.5/foremost-1.5.5.tar.gz
+wget -nc https://www.tcpdump.org/release/tcpdump-4.99.6.tar.xz
+wget -nc https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-20260110.tar.xz
+wget -nc https://github.com/Thomas-Tsai/partclone/archive/refs/tags/0.3.47.tar.gz
+wget -nc https://sourceforge.net/projects/safecopy/files/safecopy/safecopy-1.7/safecopy-1.7.tar.gz
+wget -nc https://zlib.net/pigz/pigz-2.8.tar.gz
+wget -nc https://launchpad.net/pbzip2/1.1/1.1.13/+download/pbzip2-1.1.13.tar.gz
+wget -nc https://github.com/fdupoux/fsarchiver/releases/download/0.8.9/fsarchiver-0.8.9.tar.gz
+wget -nc https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.14.0/sleuthkit-4.14.0.tar.gz
+wget -nc https://github.com/nethappen/blocksync-fast/archive/refs/tags/v1.0.7.tar.gz
+wget -nc https://github.com/qemu/qemu/archive/refs/tags/v10.2.2.tar.gz
+wget -nc https://github.com/neurocyte/flow/releases/download/v0.7.2/flow-v0.7.2-linux-x86_64.tar.gz
+wget -nc 
+wget -nc
+wget -nc
+wget -nc
+wget -nc 
+
+
+wget -nc https://github.com/rclone/rclone/archive/refs/tags/v1.73.3.tar.gz
+wget -nc https://go.dev/dl/go1.26.1.linux-amd64.tar.gz
+```
+
+
+## Build environment
+I'm using clang as my compiler, you do not have to do the same. Though when building against musl I have found through
+trial and error that the cflags are not needed in every build however, they're needed in some do to musl header files/level of strictness.
+Or so says the random sites and blogs I read when initially trying to get stuff to build.
+
+
+Sometimes these flags need to be modified. A good one is the -std=gnu99. Some packages won't build unless it's 89 for example.
+
+
+libgcc is a runtime library that is usually dynamically linked in. If you build with the -static flag, -static-libgcc is redundant.
+However, there are a few spots where we don't build static. We cannot have them try and load a runtime library that may not exist.
+
+
+If you see "clang: warning: argument unused during compilation: '-static-libgcc' [-Wunused-command-line-argument]" don't worry. It's better to not need it than need it and not have it.
+
+```bash
+ export CC="clang"
+ export CXX="clang++"
+ export CFLAGS="-std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -static -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration -static-libgcc"
+ export LDFLAGS="--sysroot=$ROOTFS -Wl,--dynamic-linker=/lib/ld-musl-x86_64.so.1"
+ export CXXFLAGS="-static-libgcc"
+ export PKG_CONFIG_SYSROOT_DIR="$ROOTFS"
+```
+
+## Building the packages
+As a high level overview the first thing we need are linux header files and musl installed. After that because were just cross compiling it opens the
+door up to be able to build lots of stuff.
+
+
+### Kernel header files.
+```sh
+# prep source
+cd $ROOTFS/packages
+tar -xf linux-6.19.tar.xz
+cd linux-6.19
+
+
+# build headers
+make mrproper
+make headers
+
+
+# find and copy them in place
+find usr/include -type f ! -name '*.h' -delete
+cp -rv usr/include $ROOTFS/usr
+```
+
+### Musl libc
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf musl-1.2.5.tar.gz
+cd musl-1.2.5
+
+# Musl is one of the exception that breaks with the add flags.
+export CFLAGS="-std=gnu99 --sysroot=$ROOTFS"
+
+./configure --prefix=$ROOTFS/usr --syslibdir=$ROOTFS/lib 
+make
+make install
+
+# verify our install
+ls -l $ROOTFS/lib/ld-musl-x86_64.so.1
+# lrwxrwxrwx 1 dakota dakota 40 Feb 28 23:04 /home/dakota/mlfs/rootfs/lib/ld-musl-x86_64.so.1 -> /home/dakota/mlfs/rootfs/usr/lib/libc.so
+# This will cause breakages later see the section on chroot for details.
+
+# restore our long cflags.
+export CFLAGS="-std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -static -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration -static-libgcc"
+```
+
+### Coreutils
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf coreutils-9.6.tar.xz
+cd coreutils-9.6
+
+./configure --prefix=$ROOTFS/usr \
+           --build=$(build-aux/config.guess) \
+           --enable-install-program=hostname \
+           --enable-no-install-program=kill,uptime \
+           --host=$MLFS_TGT
+
+
+ make
+ make install
+```
+
+### Diffutils
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf diffutils-3.11.tar.xz
+cd diffutils-3.11
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+
+make
+make install
+```
+
+### Findutils
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf findutils-4.10.0.tar.xz
+cd findutils-4.10.0
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+
+make
+make  install
+```
+
+### Sed
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf sed-4.9.tar.xz
+cd sed-4.9
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+make
+make  install
+```
+
+### Grep
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf grep-3.11.tar.xz
+cd grep-3.11
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+
+make
+make  install
+```
+
+### Dash
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf dash-0.5.12.tar.gz
+cd dash-0.5.12
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+make
+make  install
+
+# set dash as /bin/sh
+ln -svf dash $ROOTFS/bin/sh
+```
+
+### GAWK
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf gawk-5.3.1.tar.xz
+cd gawk-5.3.1
+
+sed -i 's/extras//' Makefile.in
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+make
+make  install
+```
+
+### Readline
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf readline-8.2.13.tar.gz
+cd readline-8.2.13
+
+./configure --prefix=$ROOTFS/usr   \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+
+make
+make  install
+```
+
+### Ncurses
+
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf ncurses-6.5.tar.gz
+cd ncurses-6.5
+
+alias ldconfig=true
+# remove the -static and add -fPIC
+export CFLAGS="-std=gnu99 -fPIC --sysroot=$ROOTFS -Wno-old-style-definition -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration -static-libgcc"
+
+mkdir -p build
+pushd build
+   ../configure --prefix=$ROOTFS/usr \
+       --without-gpm \
+       --host=$MLFS_TGT
+   make -C include
+   make -C progs/../include
+   make -C progs tic
+popd
+
+
+./configure --prefix=$ROOTFS/usr      \
+   --build=$(./config.guess)     \
+   --with-shared                 \
+   --with-normal              \
+   --without-cxx             \
+   --without-debug               \
+   --without-ada                 \
+   --without-tests \
+   --disable-stripping           \
+   --without-gpm   \
+   --host=$MLFS_TGT  \
+   AWK=gawk
+
+
+make && make install
+
+# Now build a static version -- 
+# This is optional, The reason I want a static ncurses is 
+# to be able to build a static bash as my system shell.
+export CFLAGS="-std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -static -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration -static-libgcc"export LDFLAGS="--sysroot=$ROOTFS -Wl,--dynamic-linker=/lib/ld-musl-x86_64.so.1 -static -static-libgcc"
+./configure --prefix=$ROOTFS/usr      \
+   --build=$(./config.guess)     \
+   --with-normal              \
+   --without-cxx             \
+   --without-debug               \
+   --without-ada                 \
+   --without-tests \
+   --disable-stripping           \
+   --without-gpm   \
+   --host=$MLFS_TGT  \
+   AWK=gawk
+
+make && make install
+
+# This is for backwards compatibility
+ln -svf libncursesw.a $ROOTFS/usr/lib/libncurses.a
+ln -svf libncursesw.so $ROOTFS/usr/lib/libncurses.so
+
+# These are here for nano
+ln -svf ncursesw/curses.h $ROOTFS/usr/include/curses.h
+ln -svf ncursesw/ncurses.h $ROOTFS/usr/include/ncurses.h
+ln -svf ncursesw/term.h $ROOTFS/usr/include/term.h
+
+ln -svf libncursesw.a $ROOTFS/usr/lib/libtinfo.a
+ln -svf libncursesw.so $ROOTFS/usr/lib/libtinfo.so
+
+# restore our general CFLAGS
+export CFLAGS="-fPIC -std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -static -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration -static-libgcc"
+```
+
+### bash
+```sh
+#prep source
+cd $ROOTFS/packages
+tar -xf bash-5.3.tar.gz 
+cd bash-5.3
+
+./configure --prefix=$ROOTFS/usr   \
+           --without-bash-malloc \
+           --build=$(./build-aux/config.guess) \
+           --host=$MLFS_TGT
+
+make
+make  install
+```
+
+### flow
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf flow-v0.7.2-linux-x86_64.tar.gz
+
+
+cp -apvr flow $ROOTFS/usr/bin
+```
+
+## Setup the root account
+While the system will run a shell that will in practice have root power. It will not be recognized as any user.
+To overcome this we need to create /etc/{passwd,shadow,group} along with the root user directory.
+
+
+```sh
+mkdir -pv $ROOTFS/root
+chmod 0700 $ROOTFS/root
+
+cat > $ROOTFS/etc/passwd << 'EOF'
+root:x:0:0:root:/root:/bin/bash
+EOF
+
+cat > $ROOTFS/etc/shadow << 'EOF'
+root:::0:99999:7:::
+EOF
+
+cat > $ROOTFS/etc/group << 'EOF'
+root:x:0:
+EOF
+
+chmod 600 $ROOTFS/etc/shadow
+```
+
+If you are use to using busybox ash setting up a default environment, you'll be shocked to find bash and dash do not do this.
+We're going to create two files. /etc/profile which is a global config that any user can source and a local /root/.bashrc
+
+```sh
+cat > $ROOTFS/etc/profile << 'EOF'
+
+export SHELL=/bin/bash
+export PATH=/usr/bin/:/usr/sbin
+export TERM=linux
+export PS1='\[\e[1;36m\]\u\[\e[1;35m\]@\[\e[1;33m\]\h\[\e[1;34m\] \w \$\[\e[0m\] '
+alias ls="ls --color=always"
+EOF
+
+cat > $ROOTFS/root/.bash_profile << 'EOF'
+export HOME=/root
+export USER=root
+export LOGNAME=root
+source /etc/profile
+source ~/.bashrc
+EOF
+
+cat > $ROOTFS/root/.bashrc << 'EOF'
+export HOME=/root
+export USER=root
+export LOGNAME=root
+source /etc/profile
+EOF
+```
+
+## Chrooting
+Before we can chroot into our system if we dynamically linked stuff we must update the symlink
+"/lib/ld-musl-x86_64.so.1". Currently it points to a file path that would not exist inside the chroot. 
+/home/dakota/mlfs/rootfs/lib/ld-musl-x86_64.so.1 -> /home/dakota/mlfs/rootfs/usr/lib/libc.so
+
+What we need to do is point it to /lib/libc.so
+
+```sh
+ln -svf libc.so /home/dakota/mlfs/rootfs/lib/ld-musl-x86_64.so.1
+```
+
+After spending many hours banging my head against the wall with this to figure it out. I decided to build the tools statically.
+Cause while the above did work, I'm of the opinion that your system shell, coreutils, findutils, grep, sed, command line editor 
+(vim,nano,flow,etc) and init should all be statically built anyway to minimize on potential issues and give you a basic system 
+that should work even if everything else is broken.
+
+enter the new system
+```sh
+sudo mount  /dev --bind $ROOTFS/dev
+sudo mount  /dev/pts --bind $ROOTFS/dev/pts
+sudo mount  /sys --bind $ROOTFS/sys
+sudo mount  /proc --bind $ROOTFS/proc
+sudo mount  /run --bind $ROOTFS/run
+sudo chroot $ROOTFS
+source /root/.bashrc
+```
+
+
+## Build environment
+Just like before, were going to set some envs. These might be changed locally and then reset.
+
+
+```bash
+  export CC="clang"
+  export CXX="clang++"
+  export CFLAGS="-fPIC -std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration"
+  export CXXFLAGS="-fPIC "
+  export LDFLAGS="--sysroot=$ROOTFS -Wl,--dynamic-linker=/lib/ld-musl-x86_64.so.1"
+  export PKG_CONFIG_SYSROOT_DIR="$ROOTFS"
+```
+
+
+### libff
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf libffi-3.4.7.tar.gz 
+cd libffi-3.4.7
+
+./configure --prefix=$ROOTFS/usr   \
+            --build=$(./build-aux/config.guess) \
+            --host=$MLFS_TGT
+
+make
+make  install
+```
+
+### Zlib
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf zlib-1.3.1.tar.gz
+cd zlib-1.3.1
+
+./configure --prefix=$ROOTFS/usr
+
+make
+make  install
+```
+
+### Gettext
+Slightly following the wisdom of the LFS book were prebuilding some tools for temp system. That way once were in the chroot we'll have 
+the proper deps nescerary to rebuild the system. 
+
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf gettext-0.24.tar.xz
+cd gettext-0.24
+
+./configure --prefix=$ROOTFS/usr --disable-shared
+
+make
+make install
+```
+
+### Bison
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf bison-3.8.2.tar.xz
+cd bison-3.8.2
+
+./configure --prefix=$ROOTFS/usr \
+            --docdir=$ROOTFS/usr/share/doc/bison-3.8.2
+
+make
+make install
+```
+
+### Bzip
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf bzip2-1.0.8.tar.gz
+cd bzip2-1.0.8
+
+# Bzip doesn't pick up enviroment variables. You must pass them in.
+make CFLAGS="$CFLAGS" CC="$CC" LDFLAGS="$LDFLAGS"
+make PREFIX=$ROOTFS/usr install
+
+
+ln -vfs libbz2.so.1.0.8 $ROOTFS/usr/lib/libbz2.so
+for i in $ROOTFS/usr/bin/{bzcat,bunzip2}; do
+    ln -sfv bzip2 $i
+done
+
+# I noticed some of my symlinks still had the absolute path in them. This fixes it.
+ln -sfv bzdiff $ROOTFS/usr/bin/bzcmp
+ln -sfv bzgrep $ROOTFS/usr/bin/bzegrep
+ln -sfv bzgrep $ROOTFS/usr/bin/bzfgrep
+ln -sfv bzmore $ROOTFS/usr/bin/bzless
+```
+
+### Xz
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf  xz-5.8.2.tar.xz
+cd xz-5.8.2
+
+./configure --prefix=$ROOTFS/usr                     \
+            --host=$MLFS_TGT                   \
+            --build=$(build-aux/config.guess)
+make
+make install
+```
+
+### zstd
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf zstd-1.5.7.tar.gz 
+cd zstd-1.5.7
+
+make prefix=$ROOTFS/usr
+make prefix=$ROOTFS/usr install
+```
+
+### Util-Linux
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf util-linux-2.41.3.tar.xz
+cd util-linux-2.41.3
+
+mkdir -vp $ROOTFS/var/lib/hwclock
+mkdir -vp $ROOTFS/usr/share/doc/util-linux-2.41.3
+
+./configure --libdir=$ROOTFS/usr/lib     \
+            --runstatedir=$ROOTFS/run    \
+            --prefix=$ROOTFS    \
+            --disable-chfn-chsh   \
+            --host=$MLFS_TGT \
+            --disable-login       \
+            --disable-nologin     \
+            --disable-su          \
+            --disable-setpriv     \
+            --disable-runuser     \
+            --disable-pylibmount  \
+            --disable-static      \
+            --disable-liblastlog2 \
+            --without-python      \
+            --without-udev        \
+            ADJTIME_PATH=/var/lib/hwclock/adjtime 
+
+  make
+  sudo make install
+```
+
+### Libxml2
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf libxml2-2.13.6.tar.xz
+cd libxml2-2.13.6
+
+./configure --prefix=$ROOTFS/usr   \
+            --build=$(./build-aux/config.guess) \
+            --host=$MLFS_TGT \
+            --without-python
+
+make
+make  install
+```
+
+### gzip
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf  gzip-1.13.tar.xz 
+cd  gzip-1.13
+
+./configure --prefix=$ROOTFS/usr --host=$MLFS_TGT
+
+make
+make  install
+```
+
+### tar  
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf tar-1.35.tar.xz
+cd tar-1.35
+
+./configure --prefix=$ROOTFS/usr                     \
+            --build=$(build-aux/config.guess) \
+            --host=x86_64-linux-musl
+make
+make install
+```
+
+### Libatomic-chimera 
+All of llvm/clang require libatomic.so.1 to exist by extentin of relying on libc++.so.1 and it doesn't.
+ So I'm going to see if I can hack it with this.
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+cd libatomic-chimera
+
+make PREFIX=$ROOTFS/
+make PREFIX=$ROOTFS/ install
+```
+
+### make
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf make-4.4.1.tar.gz 
+cd make-4.4.1
+
+./configure --prefix=$ROOTFS/usr                     \
+            --build=$(build-aux/config.guess) \
+            --host=x86_64-linux-musl
+make
+make install
+```
+
+### autoconf
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf autoconf-2.72.tar.xz 
+cd autoconf-2.72
+
+./configure --prefix=$ROOTFS/usr                     \
+            --build=$(build-aux/config.guess) \
+            --host=x86_64-linux-musl
+make
+make install
+```
+
+### automake
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf automake-1.17.tar.xz
+cd automake-1.17
+
+./configure --prefix=$ROOTFS/usr                     \
+            --build=$(build-aux/config.guess) \
+            --host=x86_64-linux-musl
+make
+make install
+```
+
+### llvm-runtimes
+Before we can attempt to out right build LLVM we first need our c++ runtimes.
+
+```sh
+#prep sourcee 
+cd $ROOTFS/packages
+tar -xf llvmorg-21.1.8.tar.gz
+cd llvm-project-llvmorg-21.1.8
+
+mkdir -p build-runtimes && cd build-runtimes
+
+cmake -G "Unix Makefiles" ../runtimes \
+    -DLLVM_ENABLE_RUNTIMES="compiler-rt;libunwind;libcxxabi;libcxx" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DLLVM_TARGETS_TO_BUILD="host" \
+    -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ \
+    -DCMAKE_ASM_COMPILER=clang \
+    -DCMAKE_C_COMPILER_TARGET="$MLFS_TGT" \
+    -DCMAKE_CXX_COMPILER_TARGET="$MLFS_TGT" \
+    -DCMAKE_SYSROOT="$ROOTFS" \
+    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DCMAKE_INSTALL_PREFIX=$ROOTFS/usr \
+    -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=ON \
+    -DLIBCXX_USE_COMPILER_RT=ON \
+    -DLIBCXXABI_USE_COMPILER_RT=ON \
+    -DLIBCXXABI_USE_LLVM_UNWINDER=ON \
+    -DLIBUNWIND_USE_COMPILER_RT=ON \
+    -DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON \
+    -DLLVM_INCLUDE_TESTS=OFF \
+    -DCMAKE_CXX_FLAGS="--target=$MLFS_TGT -nostdinc++ -nostdlib++" \
+    -DCOMPILER_RT_BUILD_SANITIZERS=OFF \
+    -DCOMPILER_RT_BUILD_XRAY=OFF \
+    -DCOMPILER_RT_BUILD_PROFILE=OFF \
+    -DCOMPILER_RT_BUILD_MEMPROF=OFF \
+    -DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
+    -DCOMPILER_RT_BUILD_ORC=OFF \
+    -DLIBCXX_ENABLE_LOCALIZATION=ON \
+    -DLIBCXXABI_HAS_CXA_THREAD_ATEXIT_IMPL=OFF \
+    -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+    -DLLVM_DEFAULT_TARGET_TRIPLE=$MLFS_TGT \
+    -DLIBCXX_HAS_MUSL_LIBC=ON \
+    -DCOMPILER_RT_BUILD_BUILTINS=ON \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+
+  make
+  make install
+```
+
+### Testing our new c++ environment
+If you cannot get this to work. Do not procced! Having a working c++ enviroment is an absolute must to continue with the project.
+
+```sh
+cat > hello.cpp <<'EOF'
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1,2,3};
+    std::cout << "hello libc++: " << v.size() << "\n";
+    return 0;
+}
+EOF
+
+
+clang++ --target="$MLFS_TGT" --sysroot="$ROOTFS" \
+  -nostdinc++ \
+  -isystem "$ROOTFS/usr/include/$MLFS_TGT/c++/v1" \
+  -isystem "$ROOTFS/usr/include/c++/v1" \
+  -stdlib=libc++ \
+  -L"$ROOTFS/usr/lib/$MLFS_TGT" -lc++ -lc++abi -lunwind \
+  -rtlib=compiler-rt \
+  -unwindlib=libunwind \
+  -fuse-ld=lld \
+  hello.cpp -o hello-libcxx
+
+
+file hello-libcxx
+readelf -d hello-libcxx | grep NEEDED
+
+clang++ --target="$MLFS_TGT" --sysroot="$ROOTFS" \
+  -nostdinc++ \
+  -isystem "$ROOTFS/usr/include/$MLFS_TGT/c++/v1" \
+  -isystem "$ROOTFS/usr/include/c++/v1" \
+  -stdlib=libc++ \
+  -L"$ROOTFS/usr/lib/$MLFS_TGT" \
+  -rtlib=compiler-rt \
+  -unwindlib=libunwind \
+  -fuse-ld=lld \
+  -static \
+  -Wl,--start-group -lc++ -lc++abi -lunwind -lclang_rt.builtins -Wl,--end-group \
+  hello.cpp -o hello-libcxx-static
+
+  ldd hello-libcxx-static
+```
+
+### "host" build of llvm
+These tools need to be able to run on the host system during the cross build of our llvm/clang.
+Which depending on libc/archeticture there is no guarentee that they would run if you didn't build them against the host system.
+
+```sh 
+unset CFLAGS CXXFLAGS LDFLAGS CC CXX AR RANLIB LD
+export CC=clang
+export CXX=clang++
+
+cd $ROOTFS/packages/llvm-project-llvmorg-21.1.8
+mkdir -p build-host && cd build-host
+
+cmake -G "Unix Makefiles" "../llvm" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ \
+    -DLLVM_ENABLE_PROJECTS="clang;lld" \
+    -DLLVM_INCLUDE_TESTS=OFF \
+    -DLLVM_INCLUDE_BENCHMARKS=OFF \
+    -DLLVM_INCLUDE_EXAMPLES=OFF \
+    -DLLVM_TARGETS_TO_BUILD="X86;AVR" \
+    -DLLVM_ENABLE_LIBATOMIC=OFF 
+    
+
+make -j$(nproc) llvm-tblgen clang-tblgen llvm-min-tblgen
+```
+
+### set some c++ envs
+This ensures that the system can find all the right libraries and header files.
+
+```sh
+export CC="clang"
+export CXX="clang++"
+export LD="ld.lld"
+export CFLAGS="-fPIC -std=gnu99 --sysroot=$ROOTFS -Wno-old-style-definition -I$ROOTFS/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration"
+ 
+export CXXFLAGS="--target=$MLFS_TGT --sysroot=$ROOTFS \
+  -nostdinc++ \
+  -isystem $ROOTFS/usr/include/$MLFS_TGT/c++/v1 \
+  -isystem $ROOTFS/usr/include/c++/v1 \
+  -stdlib=libc++ \
+  -Wno-unused-command-line-argument \
+  -fPIC"
+
+export LDFLAGS="-fuse-ld=lld \
+  -rtlib=compiler-rt \
+  -unwindlib=libunwind \
+  -stdlib=libc++ \
+  -L$ROOTFS/usr/lib/$MLFS_TGT \
+  -lc++ -lc++abi -lunwind \
+  --sysroot=$ROOTFS \
+  -Wl,--dynamic-linker=/lib/ld-musl-x86_64.so.1"
+```
+
+
+### LLVM/Clang
+```sh
+#prep sourcee 
+cd $ROOTFS/packages/llvm-project-llvmorg-21.1.8
+
+mkdir -vp build 
+cd build
+
+# These are the only two platforms I care about. It took almost a couple hours building to build
+# platforms I have zero interest in targetting.
+#     -DLLVM_TARGETS_TO_BUILD="X86;AVR"
+
+cmake -G "Unix Makefiles" "../llvm" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DLLVM_TARGETS_TO_BUILD="host" \
+    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ \
+    -DCMAKE_ASM_COMPILER=clang \
+    -DCMAKE_C_COMPILER_TARGET="$MLFS_TGT" \
+    -DCMAKE_CXX_COMPILER_TARGET="$MLFS_TGT" \
+    -DCMAKE_SYSROOT="$ROOTFS" \
+    -DCMAKE_INSTALL_PREFIX=$ROOTFS/usr \
+    -DLLVM_ENABLE_PROJECTS="clang;lld" \
+    -DLLVM_USE_HOST_TOOLS=ON \
+    -DLLVM_TABLEGEN="$PWD/../build-host/bin/llvm-tblgen" \
+    -DCLANG_TABLEGEN="$PWD/../build-host/bin/clang-tblgen" \
+    -DLLVM_INCLUDE_TESTS=OFF \
+    -DLLVM_INCLUDE_BENCHMARKS=OFF \
+    -DLLVM_INCLUDE_EXAMPLES=OFF \
+    -DCLANG_DEFAULT_CXX_STDLIB=libc++ \
+    -DCLANG_DEFAULT_RTLIB=compiler-rt \
+    -DCLANG_DEFAULT_UNWINDLIB=libunwind \
+    -DLLVM_INSTALL_BINUTILS_SYMLINKS=ON \
+    -DHAVE_MALLINFO=0 \ 
+    -DHAVE_MALLINFO2=0 \
+    -DHAVE_DECL_ARC4RANDOM=0 \
+    -DHAVE_BACKTRACE=0 \
+    -DLLVM_ENABLE_BACKTRACES=OFF \
+    -DLLVM_ENABLE_UNWIND_TABLES=OFF \
+    -DLLVM_ENABLE_LIBATOMIC=OFF
+    
+
+make -j$(nproc)
+make install
+
+``` 
+
+```sh
+sudo chroot $ROOTFS
+```
+
+## Musl dynamic linker
+We then need to do some work to make our programs work. Musl dynamic linker searchs the path
+in the /etc/ld-musl-x86_64.path If itt isn't in there it won't be loaded.
+```sh
+# Allow the dynamic loader to find our libstdc++ and related stuff
+echo "/usr/lib/x86_64-dkrescue-linux-musl" >> /etc/ld-musl-x86_64.path
+echo "/usr/lib" >> /etc/ld-musl-x86_64.path
+echo "/lib" >> /etc/ld-musl-x86_64.path
+
+
+# We need to symlink our ld.lld to ld
+ln -svf ld.lld /usr/bin/ld
+```
+
+### Test clang 
+Now that we're in the chroot we need to make sure we can compile simple programs. In the LFS book they create a symlink cc that points 
+to the system compiler.
+
+```sh
+ln -svf clang /usr/bin/cc 
+ln -svf clang++ /usr/bin/c++
+```
+
+I ran into some problems with getting a simple hello.c program to compile. Bellow are the steps to fixing it.
+
+clang hello.c                                                                                                    
+ld: error: cannot open crtbeginS.o: No such file or directory
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-unknown-linux-gnu/libclang_rt.builtins.a: No such file or directory
+ld: error: unable to find library -lunwind
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-unknown-linux-gnu/libclang_rt.builtins.a: No such file or directory
+ld: error: unable to find library -lunwind
+ld: error: cannot open crtendS.o: No such file or directory
+
+```sh
+# To fix this I created a global clang config file that sets some basic things like target and tell 
+# to use compiler-rt and libunwind
+echo "--target=x86_64-dkrescue-linux-musl \
+--sysroot=/ \
+-rtlib=compiler-rt \
+-unwindlib=libunwind \
+-stdlib=libc++" > /usr/bin/clang.cfg
+```
+
+ld: error: cannot open crtbeginS.o: No such file or directory
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl/libclang_rt.builtins.a: No such file or directory
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl/libclang_rt.builtins.a: No such file or directory
+ld: error: cannot open crtendS.o: No such file or directory
+
+clang is looking for these files in a directory that does exist So I create it and symlink in the file it needs
+```sh
+mkdir -p /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/libclang_rt.builtins.a \
+    /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl/
+```
+
+ld: error: cannot open crtbeginS.o: No such file or directory
+ld: error: cannot open crtendS.o: No such file or directory
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+
+These files exist but have clang_rt. appended in front. So I created two sets of symlinks. One for each file in the directory
+they exist in. And another in the directory clang is looking for them in.
+```sh
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtbegin.o \
+    /usr/lib/x86_64-dkrescue-linux-musl/crtbeginS.o
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtend.o \
+    /usr/lib/x86_64-dkrescue-linux-musl/crtendS.o
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtbegin.o \
+    /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl/crtbeginS.o
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtend.o \
+    /usr/lib/clang/21/lib/x86_64-dkrescue-linux-musl/crtendS.o   
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtbegin.o \
+    /usr/lib/x86_64-dkrescue-linux-musl/crtbeginT.o
+
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtend.o \
+    /usr/lib/x86_64-dkrescue-linux-musl/crtend.o
+
+# Edit 03/10/2026
+# While building gawk in the 3rd blog I encounted a linker error
+# ld: error: cannot open crtbegin.o: No such file or directory
+ln -sv /usr/lib/x86_64-dkrescue-linux-musl/clang_rt.crtbegin.o \
+    /usr/lib/x86_64-dkrescue-linux-musl/crtbegin.o
+
+
+# Edit 03/10/2026
+# this is make these libries findable in /usr/lib and /lib
+# I couldn't build clang in the 3rd blog post without them linked here.
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++.so   /usr/lib/libc++.so
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++.so.1 /usr/lib/libc++.so.1
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++.a    /usr/lib/libc++.a
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++abi.so   /usr/lib/libc++abi.so
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++abi.so.1 /usr/lib/libc++abi.so.1
+ln -sv /lib/x86_64-dkrescue-linux-musl/libc++abi.a    /usr/lib/libc++abi.a
+ln -sv /lib/x86_64-dkrescue-linux-musl/libunwind.so   /usr/lib/libunwind.so
+ln -sv /lib/x86_64-dkrescue-linux-musl/libunwind.so.1 /usr/lib/libunwind.so.1
+ln -sv /lib/x86_64-dkrescue-linux-musl/libunwind.a    /usr/lib/libunwind.a
+    
+```
+After this building the simple c program worked! But not the hello.cpp....
+
+clang++ hello.cpp 
+In file included from hello.cpp:1:
+In file included from /usr/bin/../include/c++/v1/iostream:39:
+/usr/bin/../include/c++/v1/__config:13:10: fatal error: '__config_site' file not found
+   13 | #include <__config_site>
+      |          ^~~~~~~~~~~~~~~
+1 error generated.
+
+```sh
+ln -sv /usr/include/x86_64-dkrescue-linux-musl/c++/v1/__config_site \
+    /usr/include/c++/v1/__config_site
+```
+
+clang++ hello.cpp 
+ld: error: cannot open crtbeginS.o: No such file or directory
+ld: error: unable to find library -lc++
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-unknown-linux-gnu/libclang_rt.builtins.a: No such file or directory
+ld: error: unable to find library -lunwind
+ld: error: cannot open /usr/lib/clang/21/lib/x86_64-unknown-linux-gnu/libclang_rt.builtins.a: No such file or directory
+ld: error: unable to find library -lunwind
+ld: error: cannot open crtendS.o: No such file or directory
+clang++: error: linker command failed with exit code 1 (use -v to see invo
+
+```sh
+echo "--target=x86_64-dkrescue-linux-musl \
+-rtlib=compiler-rt \
+-unwindlib=libunwind \
+-stdlib=libc++ \
+-L/usr/lib/x86_64-dkrescue-linux-musl" > /usr/bin/clang++.cfg
+```
+
+Now hello.cpp bellow should also build. -- I'm leaving these errors in here because my work around seems very hacky. That 
+way if anybody has any better ideas or see a mistake I've made that would elimate these problems I would love to know.
+
+```sh
+cat > hello.cpp <<'EOF'
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1,2,3};
+    std::cout << "hello libc++: " << v.size() << "\n";
+    return 0;
+}
+EOF
+
+cat > hello.c <<'EOF'
+#include <stdio.h>
+
+int main() {
+    printf("Hello world!\n");
+    return 0;
+}
+EOF
+
+ln -svf  /usr/lib/libc.so /lib/ld-musl-x86_64.so.1 
+
+clang hello.c
+clang++ hello.cpp
+
+rm -rfv a.out hello.c hello.cpp
+
+```
+
+
+
+
+#########################
+Rebuild everything now that we got a working chroot.
+
+
+```bash
+unset CC CXX CFLAGS LDFLAGS CXXFLAGS PKG_CONFIG_SYSROOT_DIR
+ export CC="clang"
+ export CXX="clang++"
+ export CFLAGS="-std=gnu99  -Wno-old-style-definition -I/usr/include -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wno-error=implicit-function-declaration"
+ export LDFLAGS=" -Wl,--dynamic-linker=/lib/ld-musl-x86_64.so.1"
+```
+
+
+### musl
+```sh
+#prep sources 
+cd /packages
+tar -xf musl-1.2.5.tar.gz
+cd musl-1.2.5
+
+# Musl is one of the exceptions that breaks with the add flags.
+CFLAGS="-std=gnu99"
+
+./configure --prefix=/usr --syslibdir=/lib 
+make
+make install
+```
+
+### Libatomic-chimera 
+All of llvm/clang require libatomic.so.1 to exist by extension of relying on libc++.so.1 and it doesn't.
+ So I'm going to see if I can hack it with this.
+```sh
+#prep sources 
+cd /packages
+cd libatomic-chimera
+
+make PREFIX=$ROOTFS/
+make PREFIX=$ROOTFS/ install
+```
+
+### Dash
+```sh
+#prep sources 
+cd /packages
+tar -xf dash-0.5.12.tar.gz
+cd dash-0.5.12
+
+./configure --prefix=/usr   
+
+make
+make  install
+
+# set dash as /bin/sh
+ln -svf dash /bin/sh
+```
+
+### Man Pages
+```sh
+#prep sources 
+
+
+cat > /usr/bin/locale << 'EOF'
+#!/bin/sh
+echo LANG=C
+echo LC_ALL=C
+EOF
+chmod 755 /usr/bin/locale
+
+cd /packages
+tar -xf man-pages-6.12.tar.xz
+cd man-pages-6.12
+
+rm -v man3/crypt*
+make -R GIT=false prefix=/usr install
+```
+
+
+### Iana-Etc
+```sh
+#prep sources 
+cd /packages
+tar -xf iana-etc-20250123.tar.gz
+cd iana-etc-20250123
+cp -v services protocols /etc
+```
+
+### zlib
+```sh
+#prep sources 
+cd /packages
+tar -xf zlib-1.3.1.tar.gz
+cd zlib-1.3.1
+
+./configure --prefix=/usr
+
+make
+make  install 
+```
+
+### bzip2
+```sh
+#prep sources 
+cd /packages
+tar -xf bzip2-1.0.8.tar.gz
+cd bzip2-1.0.8
+
+patch -Np1 -i /packages/bzip2-1.0.8-install_docs-1.patch
+sed -i 's@\(ln -s -f \)$(PREFIX)/bin/@\1@' Makefile
+sed -i "s@(PREFIX)/man@(PREFIX)/share/man@g" Makefile
+make -f Makefile-libbz2_so CC=clang
+make clean
+
+make CC=clang
+make PREFIX=/usr install
+
+cp -av libbz2.so.* /usr/lib
+ln -sv libbz2.so.1.0.8 /usr/lib/libbz2.so
+
+cp -v bzip2-shared /usr/bin/bzip2
+for i in /usr/bin/{bzcat,bunzip2}; do
+  ln -sfv bzip2 $i
+done
+```
+
+### xz
+```sh
+#prep sources 
+cd /packages
+tar -xf xz-5.8.2.tar.xz
+cd xz-5.8.2
+
+./configure SKIP_WERROR_CHECK=yes --prefix=/usr    \
+            --docdir=/usr/share/doc/xz-5.8.2
+
+make
+make install
+```
+
+### lz4
+```sh
+#prep sources 
+cd /packages
+tar -xf lz4-1.10.0.tar.gz
+cd lz4-1.10.0
+
+make  PREFIX=/usr
+make  PREFIX=/usr install
+```
+
+### zstd
+```sh
+#prep sources 
+cd /packages
+tar -xf  zstd-1.5.7.tar.gz 
+cd  zstd-1.5.7
+
+make prefix=/usr
+make prefix=/usr install
+```
+
+### file
+```sh
+#prep sources 
+cd /packages
+tar -xf file-5.46.tar.gz
+cd file-5.46
+
+./configure --prefix=/usr
+make 
+make install
+```
+
+### perl
+```sh
+#prep sources 
+cd /packages
+tar -xf  perl-5.40.1.tar.xz 
+cd  perl-5.40.1
+
+sh Configure -des                                          \
+             -D prefix=/usr                                \
+             -D vendorprefix=/usr                          \
+             -D privlib=/usr/lib/perl5/5.40/core_perl      \
+             -D archlib=/usr/lib/perl5/5.40/core_perl      \
+             -D sitelib=/usr/lib/perl5/5.40/site_perl      \
+             -D sitearch=/usr/lib/perl5/5.40/site_perl     \
+             -D vendorlib=/usr/lib/perl5/5.40/vendor_perl  \
+             -D vendorarch=/usr/lib/perl5/5.40/vendor_perl \
+             -D man1dir=/usr/share/man/man1                \
+             -D man3dir=/usr/share/man/man3                \
+             -D pager="/usr/bin/less -isR"                 \
+             -D useshrplib                                 \
+             -D usethreads                                 \
+             -D cc=clang                                    \
+             -D ld=clang
+make
+make install
+```
+
+### m4
+```sh
+#prep sources 
+cd /packages
+tar -xf m4-1.4.19.tar.xz
+cd m4-1.4.19
+
+./configure --prefix=/usr
+make && make install
+```
+
+### autoconf
+```sh
+#prep sources 
+cd /packages
+tar -xf  autoconf-2.72.tar.xz
+cd  autoconf-2.72
+
+./configure --prefix=/usr
+
+make
+make install
+```
+
+### automake
+```sh
+#prep sources 
+cd /packages
+tar -xf automake-1.17.tar.xz
+cd automake-1.17
+
+./configure --prefix=/usr --docdir=/usr/share/doc/automake-1.17
+
+make
+make install
+```
+
+### Args-standalone 
+This is partt of Glibc and some programs will depend on it.
+```sh
+#prep sources 
+cd /packages
+tar -xf 1.5.0.tar.gz
+cd argp-standalone-1.5.0
+
+autoreconf -fi
+./configure --prefix=/usr
+make
+make install
+
+# make install didn't actually copy the things in
+cp -apvr /packages/argp-standalone-1.5.0/libargp.a /usr/lib/
+cp -apvr /packages/argp-standalone-1.5.0/argp.h /usr/include/
+
+cat > /usr/lib/pkgconfig/argp.pc << EOF
+prefix=/usr
+exec_prefix=/usr
+libdir=/usr/lib
+includedir=/usr/include
+
+Name: argp
+Description: Argument parsing library
+Version: 1.5.0
+Libs: -largp
+Cflags: -I\${includedir}
+EOF
+
+```
+
+### libtool
+```sh
+#prep sources 
+cd /packages
+tar -xf libtool-2.5.4.tar.xz 
+cd libtool-2.5.4
+
+./configure --prefix=/usr 
+make
+make install
+```
+
+### pkgconf
+```sh
+#prep sources 
+cd /packages
+tar -xf pkgconf-2.3.0.tar.xz 
+cd pkgconf-2.3.0
+
+./configure --prefix=/usr \
+            --docdir=/usr/share/doc/pkgconf-2.3.0
+
+make
+make install
+
+ln -sv pkgconf   /usr/bin/pkg-config
+ln -sv pkgconf.1 /usr/share/man/man1/pkg-config.1
+```
+
+### Musl-fts
+This is another compatibility schim to ensure that programs that need glibc specific functions can build against musl
+
+```sh
+cd /packages
+tar xf v1.2.7.tar.gz
+cd musl-fts-1.2.7
+./bootstrap.sh
+./configure --prefix=/usr
+make
+make install
+```
+### Musl-obstack
+
+This is another compatibility schim to ensure that programs that need glibc specific functions can build against musl
+
+```sh
+cd /packages
+tar xf musl-obstack-1.2.3.tar.gz
+cd musl-obstack-1.2.3
+./bootstrap.sh
+./configure --prefix=/usr
+make
+make install
+```
+
+### readline
+```sh
+#prep sources 
+cd /packages
+tar -xf readline-8.2.13.tar.gz
+cd readline-8.2.13
+
+sed -i '/MV.*old/d' Makefile.in
+sed -i '/{OLDSUFF}/c:' support/shlib-install
+
+sed -i 's/-Wl,-rpath,[^ ]*//' support/shobj-conf
+
+./configure --prefix=/usr    \
+            --with-curses    \
+            --docdir=/usr/share/doc/readline-8.2.13
+
+make SHLIB_LIBS="-lncursesw"
+make install
+
+install -v -m644 doc/*.{ps,pdf,html,dvi} /usr/share/doc/readline-8.2.13
+```
+
+### bc
+```sh
+#prep sources 
+cd /packages
+tar -xf bc-7.0.3.tar.xz 
+cd bc-7.0.3
+
+CC=clang ./configure --prefix=/usr -G -O3 -r
+make LDFLAGS="$LDFLAGS -lncursesw -lreadline"
+make install
+```
+
+### flex
+```sh
+#prep sources 
+cd /packages
+tar -xf flex-2.6.4.tar.gz 
+cd flex-2.6.4
+
+./configure --prefix=/usr \
+            --docdir=/usr/share/doc/flex-2.6.4
+
+sed -i '1s/^/#define _GNU_SOURCE\n/' src/misc.c
+
+make 
+make install
+ln -sv flex   /usr/bin/lex
+ln -sv flex.1 /usr/share/man/man1/lex.1
+```
+
+### tcl
+```sh
+#prep sources 
+cd /packages
+tar -xf tcl8.6.16-src.tar.gz 
+cd tcl8.6.16
+
+SRCDIR=$(pwd)
+cd unix
+./configure --prefix=/usr           \
+            --mandir=/usr/share/man \
+            --disable-rpath
+
+sed -i '/#include.*sys\/socket/a #include <netdb.h>' tclUnixSock.c
+sed -i '1s/^/#include <netdb.h>\n/' tclUnixCompat.c
+sed -i 's/^CFLAGS\s*=/CFLAGS = -D_GNU_SOURCE/' Makefile
+make
+
+
+sed -e "s|$SRCDIR/unix|/usr/lib|" \
+    -e "s|$SRCDIR|/usr/include|"  \
+    -i tclConfig.sh
+
+sed -e "s|$SRCDIR/unix/pkgs/tdbc1.1.10|/usr/lib/tdbc1.1.10|" \
+    -e "s|$SRCDIR/pkgs/tdbc1.1.10/generic|/usr/include|"    \
+    -e "s|$SRCDIR/pkgs/tdbc1.1.10/library|/usr/lib/tcl8.6|" \
+    -e "s|$SRCDIR/pkgs/tdbc1.1.10|/usr/include|"            \
+    -i pkgs/tdbc1.1.10/tdbcConfig.sh
+
+sed -e "s|$SRCDIR/unix/pkgs/itcl4.3.2|/usr/lib/itcl4.3.2|" \
+    -e "s|$SRCDIR/pkgs/itcl4.3.2/generic|/usr/include|"    \
+    -e "s|$SRCDIR/pkgs/itcl4.3.2|/usr/include|"            \
+    -i pkgs/itcl4.3.2/itclConfig.sh
+
+unset SRCDIR
+
+make install
+make install-private-headers
+
+
+chmod -v u+w /usr/lib/libtcl8.6.so
+
+ln -sfv tclsh8.6 /usr/bin/tclsh
+
+mv /usr/share/man/man3/{Thread,Tcl_Thread}.3
+
+cd ..
+tar -xf /packages/tcl8.6.16-html.tar.gz --strip-components=1
+mkdir -v -p /usr/share/doc/tcl-8.6.16
+cp -v -r  ./html/* /usr/share/doc/tcl-8.6.16
+```
+
+### libffi
+```sh
+#prep sources 
+cd /packages
+tar -xf libffi-3.4.7.tar.gz 
+cd libffi-3.4.7
+
+./configure --prefix=/usr    
+
+make
+make install
+```
+
+### Expat
+```sh
+#prep sources 
+cd /packages
+tar -xf expat-2.7.4-RENAMED-VULNERABLE-PLEASE-USE-2.7.5-INSTEAD.tar.xz
+cd expat-2.7.4
+
+./configure --prefix=/usr    \
+            --docdir=/usr/share/doc/expat-2.7.4
+
+make
+make install
+
+install -v -m644 doc/*.{html,css} /usr/share/doc/expat-2.7.4
+```
+
+
+### SQlite
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf sqlite-autoconf-3510200.tar.gz
+cd sqlite-autoconf-3510200
+
+tar -xf /packages/sqlite-doc-3510200.tar.xz
+
+./configure --prefix=/usr     \
+            --enable-fts{4,5} \
+            CPPFLAGS="-D SQLITE_ENABLE_COLUMN_METADATA=1 \
+                      -D SQLITE_ENABLE_UNLOCK_NOTIFY=1   \
+                      -D SQLITE_ENABLE_DBSTAT_VTAB=1     \
+                      -D SQLITE_SECURE_DELETE=1"
+make LDFLAGS.rpath=""
+
+make install
+
+install -v -m755 -d /usr/share/doc/sqlite-3.51.2
+cp -v -R sqlite-doc-3510200/* /usr/share/doc/sqlite-3.51.2
+```
+
+
+### Python
+I removed the configure option --enable-optimizations because it was failing on my system causing python to not fully install.
+
+```sh
+#prep sources 
+cd /packages
+tar -xf Python-3.14.3.tar.xz 
+cd Python-3.14.3
+
+./configure --prefix=/usr        \
+            --enable-shared      \
+            --with-system-expat  \
+            --with-ensurepip        \
+            --disable-ipv6
+make
+make install
+
+cat > /etc/pip.conf << EOF
+[global]
+root-user-action = ignore
+disable-pip-version-check = true
+EOF
+
+install -v -dm755 /usr/share/doc/python-3.14.3/html
+
+tar --strip-components=1  \
+    --no-same-owner       \
+    --no-same-permissions \
+    -C /usr/share/doc/python-3.14.3/html \
+    -xvf /packages/python-3.14.3-docs-html.tar.bz2
+```
+
+### flit-core
+```sh
+#prep sources 
+cd /packages
+tar -xf flit_core-3.11.0.tar.gz 
+cd flit_core-3.11.0
+
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+pip3 install --no-index --find-links dist flit_core
+```
+### wheel
+```sh
+#prep sources 
+cd /packages
+tar -xf wheel-0.45.1.tar.gz 
+cd wheel-0.45.1
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+pip3 install --no-index --find-links dist wheel
+```
+
+### setuptools
+```sh
+#prep sources 
+cd /packages
+tar -xf setuptools-75.8.1.tar.gz
+cd setuptools-75.8.1
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+pip3 install --no-index --find-links dist setuptools
+```
+
+### ninja
+```sh
+#prep sources 
+cd /packages
+tar -xf ninja-1.12.1.tar.gz 
+cd ninja-1.12.1 
+
+python3 configure.py --bootstrap --verbose
+install -vm755 ninja /usr/bin/
+install -vDm644 misc/bash-completion /usr/share/bash-completion/completions/ninja
+install -vDm644 misc/zsh-completion  /usr/share/zsh/site-functions/_ninja
+```
+
+### meson
+```sh
+#prep sources 
+cd /packages
+tar -xf meson-1.7.0.tar.gz 
+cd meson-1.7.0
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+
+pip3 install --no-index --find-links dist meson
+install -vDm644 data/shell-completions/bash/meson /usr/share/bash-completion/completions/meson
+install -vDm644 data/shell-completions/zsh/_meson /usr/share/zsh/site-functions/_meson
+```
+
+### texinfo
+```sh
+#prep sources 
+cd /packages
+tar -xf texinfo-7.2.tar.xz 
+cd texinfo-7.2
+
+./configure --prefix=/usr
+make
+make install
+
+make TEXMF=/usr/share/texmf install-tex
+```
+
+### gmp
+```sh
+#prep sources 
+cd /packages
+tar -xf gmp-6.3.0.tar.xz 
+cd gmp-6.3.0
+
+./configure --prefix=/usr    \
+            --enable-cxx     \
+            --docdir=/usr/share/doc/gmp-6.3.0
+
+make
+
+make check 2>&1 | tee gmp-check-log
+
+awk '/# PASS:/{total+=$3} ; END{print total}' gmp-check-log
+
+make install
+```
+
+### mpfr
+```sh
+#prep sources 
+cd /packages
+tar -xf mpfr-4.2.1.tar.xz
+cd mpfr-4.2.1
+
+./configure --prefix=/usr        \
+            --enable-thread-safe \
+            --docdir=/usr/share/doc/mpfr-4.2.1
+
+make
+
+make check
+
+make install
+```
+
+### mpc
+```sh
+#prep sources 
+cd /packages
+tar -xf mpc-1.3.1.tar.gz
+cd mpc-1.3.1
+
+./configure --prefix=/usr    \
+            --docdir=/usr/share/doc/mpc-1.3.1
+
+make
+
+make install
+```
+
+### attr
+```sh
+#prep sources 
+cd /packages
+tar -xf attr-2.5.2.tar.gz
+cd attr-2.5.2
+
+
+# building with clang/musl we need to path the source to include the header with basename in it
+sed -i '/#include/a #include <libgen.h>' tools/attr.c
+
+./configure --prefix=/usr     \
+            --sysconfdir=/etc \
+            --docdir=/usr/share/doc/attr-2.5.2
+make
+make install
+```
+### acl
+```sh
+#prep sources 
+cd /packages
+tar -xf acl-2.3.2.tar.xz 
+cd acl-2.3.2
+
+./configure --prefix=/usr         \
+            --docdir=/usr/share/doc/acl-2.3.2
+
+make
+make install
+```
+
+### Libcap 
+```sh
+#prep sources 
+cd /packages
+tar -xf libcap-2.77.tar.xz 
+cd libcap-2.77 
+
+make prefix=/usr lib=lib CC=clang
+make prefix=/usr lib=lib CC=clang install
+```
+
+### Shadow
+```sh
+#prep sources 
+cd /packages
+tar -xf  shadow-4.17.3.tar.xz 
+cd  shadow-4.17.3
+
+sed -i 's/groups$(EXEEXT) //' src/Makefile.in
+find man -name Makefile.in -exec sed -i 's/groups\.1 / /'   {} \;
+find man -name Makefile.in -exec sed -i 's/getspnam\.3 / /' {} \;
+find man -name Makefile.in -exec sed -i 's/passwd\.5 / /'   {} \;
+
+sed -e 's:#ENCRYPT_METHOD DES:ENCRYPT_METHOD SHA512:' \
+    -e 's:/var/spool/mail:/var/mail:'                  \
+    -e '/PATH=/{s@/sbin:@@;s@/bin:@@}'                 \
+    -i etc/login.defs
+
+# This is not recommend in systems you char about. It sets 
+# the default password lenght of 5 to 1. -- For a test system
+# I'm not going to type a 5 char password.
+sed -i 's/^PASS_MIN_LEN.*/PASS_MIN_LEN\t1/' /etc/login.defs
+
+touch /usr/bin/passwd
+./configure --sysconfdir=/etc   \
+            --without-{b,no}crypt \
+            --without-libbsd    \
+            --with-group-name-max-length=32
+make
+
+make exec_prefix=/usr install
+make -C man install-man
+
+pwconv
+grpconv
+
+mkdir -p /etc/default
+
+
+########################
+# Setting Root Password
+########################
+passwd root
+```
+
+### Ncurses
+```sh
+#prep sources 
+cd /packages
+tar -xf ncurses-6.5.tar.gz
+cd ncurses-6.5
+
+./configure --prefix=/usr           \
+            --mandir=/usr/share/man \
+            --with-shared           \
+            --without-debug         \
+            --with-normal        \
+            --with-cxx-shared       \
+            --enable-pc-files       \
+            --with-pkg-config-libdir=/usr/lib/pkgconfig
+
+make
+
+for lib in ncurses form panel menu ; do
+    ln -sfv lib${lib}w.so /usr/lib/lib${lib}.so
+    ln -sfv ${lib}w.pc    /usr/lib/pkgconfig/${lib}.pc
+done
+
+ln -sfv libncursesw.so /usr/lib/libcurses.so
+cp -v -R doc -T /usr/share/doc/ncurses-6.5
+
+# Add old non wide char support for legacy applications
+make distclean
+./configure --prefix=/usr    \
+            --with-shared    \
+            --without-normal \
+            --without-debug  \
+            --without-cxx-binding \
+            --with-abi-version=5
+make sources libs
+cp -av lib/lib*.so.5* /usr/lib
+```
+
+### sed
+```sh
+#prep sources 
+cd /packages
+tar -xf sed-4.9.tar.xz
+cd sed-4.9
+
+./configure --prefix=/usr
+make CFLAGS="$CFLAGS -static"
+
+make install
+```
+
+### psmisc
+```sh
+#prep sources 
+cd /packages
+tar -xf psmisc-23.7.tar.xz 
+cd psmisc-23.7
+
+./configure --prefix=/usr
+make CFLAGS="$CFLAGS -static"
+
+make install
+```
+
+### gettext
+```sh
+#prep sources 
+cd /packages
+tar -xf gettext-0.24.tar.xz
+cd gettext-0.24
+
+./configure --prefix=/usr    \
+            --docdir=/usr/share/doc/gettext-0.24
+make
+make install
+```
+### bison
+```sh
+#prep sources 
+cd /packages
+tar -xf bison-3.8.2.tar.xz
+cd bison-3.8.2
+
+./configure --prefix=/usr --docdir=/usr/share/doc/bison-3.8.2
+make
+make install
+```
+
+### grep
+```sh
+#prep sources 
+cd /packages
+tar -xf grep-3.11.tar.xz
+cd grep-3.11
+
+./configure --prefix=/usr 
+make CFLAGS="$CFLAGS -static"
+make install
+```
+
+### bash
+```sh
+#prep sources 
+cd /packages
+tar -xf bash-5.3.tar.gz  
+cd bash-5.3
+
+./configure --prefix=/usr             \
+            --without-bash-malloc     \
+            --with-installed-readline \
+            --docdir=/usr/share/doc/bash-5.3
+
+make CFLAGS="$CFLAGS -static"
+make install
+
+# run the newly compiled bash
+exec /usr/bin/bash --login
+```
+
+
+### gdbm
+```sh
+#prep sources 
+cd /packages
+tar -xf gdbm-1.24.tar.gz
+cd gdbm-1.24
+
+./configure --prefix=/usr    \
+            --enable-libgdbm-compat
+
+make
+make install
+```
+
+### gperf
+```sh
+#prep sources 
+cd /packages
+tar -xf gperf-3.1.tar.gz
+cd gperf-3.1
+
+./configure --prefix=/usr --docdir=/usr/share/doc/gperf-3.1
+
+sed -i 's/register int c/int c/' lib/getline.cc
+
+make
+make install
+```
+
+### inetutils
+```sh
+#prep sources 
+cd /packages
+tar -xf inetutils-2.6.tar.xz
+cd inetutils-2.6
+
+sed -i 's/def HAVE_TERMCAP_TGETENT/ 1/' telnet/telnet.c
+
+./configure --prefix=/usr        \
+            --bindir=/usr/bin    \
+            --localstatedir=/var \
+            --disable-logger     \
+            --disable-whois      \
+            --disable-rcp        \
+            --disable-rexec      \
+            --disable-rlogin     \
+            --disable-rsh        \
+            --disable-servers    \
+            --disable-telnetd
+            
+make LIBS="-lncursesw" CFLAGS="$CFLAGS -I/usr/include/ncurses"
+make install
+```
+
+### less
+```sh
+#prep sources 
+cd /packages
+tar -xf less-668.tar.gz 
+cd less-668
+
+./configure --prefix=/usr --sysconfdir=/etc
+make CFLAGS="$CFLAGS -static"
+make install
+```
+
+### xml::parser
+```sh
+#prep sources 
+cd /packages
+tar -xf XML-Parser-2.47.tar.gz 
+cd XML-Parser-2.47 
+
+perl Makefile.PL
+make
+make install
+```
+### intltool
+```sh
+#prep sources 
+cd /packages
+tar -xf intltool-0.51.0.tar.gz
+cd intltool-0.51.0
+
+sed -i 's:\\\${:\\\$\\{:' intltool-update.in
+
+./configure --prefix=/usr
+
+make
+make install
+install -v -Dm644 doc/I18N-HOWTO /usr/share/doc/intltool-0.51.0/I18N-HOWTO
+```
+
+### openssl
+```sh
+#prep sources 
+cd /packages
+tar -xf openssl-3.4.1.tar.gz
+cd openssl-3.4.1
+
+./Configure --prefix=/usr \
+            --openssldir=/etc/ssl \
+            --libdir=lib \
+            CC=clang \
+            zlib-dynamic \
+            shared
+make
+make  install
+```
+
+### elfutils
+I could not get this to build,
+```sh
+#prep sources 
+cd /packages
+tar -xf elfutils-0.192.tar.bz2 
+cd elfutils-0.192 
+
+# patch glibc deps out
+sed -i 's/FNM_EXTMATCH/0/g' src/strip.c src/elfcompress.c
+
+export    CC=clang 
+./configure --prefix=/usr \
+            --disable-debuginfod \
+            --enable-libdebuginfod=dummy \
+            LDFLAGS="-largp"
+
+
+# patch Makefile AFTER configure generates it
+sed -i 's/^srcfiles_LDADD = \(.*\)/srcfiles_LDADD = \1 $(obstack_LIBS)/' src/Makefile
+mv src/stack src/stack.elf
+make -C src srcfiles.o
+
+make CFLAGS="$CFLAGS -Wno-unused-parameter"
+make install
+install -vm644 config/libelf.pc /usr/lib/pkgconfig
+```
+### scdoc
+This package allows us to build manpages for kmod
+```sh
+#prep sources 
+cd /packages
+tar -xf scdoc-1.11.2.tar.gz
+cd scdoc-1.11.2
+
+# patches to make it build
+sed -i 's/struct str \*str_create()/struct str *str_create(void)/g' include/str.h src/string.c
+
+make
+make install
+
+cp -apvr scdoc /usr/bin
+```
+
+### kmod
+```sh
+#prep sources 
+cd /packages
+tar -xf kmod-34.tar.xz 
+cd kmod-34
+
+mkdir -p build
+cd       build
+
+meson setup --prefix=/usr ..    \
+            --sbindir=/usr/sbin \
+            --buildtype=release 
+
+ninja
+ninja install
+```
+
+### coreutils
+```sh
+#prep sources 
+cd /packages
+tar -xf  coreutils-9.6.tar.xz 
+cd  coreutils-9.6
+
+
+autoreconf -fv
+automake -af
+FORCE_UNSAFE_CONFIGURE=1 ./configure \
+            --prefix=/usr            \
+            --enable-no-install-program=kill,uptime
+
+make CFLAGS="-static"
+make install
+
+mv -v /usr/bin/chroot /usr/sbin
+mv -v /usr/share/man/man1/chroot.1 /usr/share/man/man8/chroot.8
+sed -i 's/"1"/"8"/' /usr/share/man/man8/chroot.8
+```
+
+### check
+```sh
+#prep sources 
+cd /packages
+tar -xf check-0.15.2.tar.gz
+cd check-0.15.2
+
+./configure --prefix=/usr
+
+make
+make docdir=/usr/share/doc/check-0.15.2 install
+```
+
+### diffutils
+```sh
+#prep sources 
+cd /packages
+tar -xf diffutils-3.11.tar.xz 
+cd diffutils-3.11 
+
+./configure --prefix=/usr
+make CFLAGS="$CFLAGS -static"
+make install
+
+```
+### gawk
+ld: error: cannot open crtbegin.o: No such file or directory
+
+
+```sh
+#prep sources 
+cd /packages
+tar -xf gawk-5.3.1.tar.xz 
+cd gawk-5.3.1
+
+./configure --prefix=/usr
+make
+make install
+
+ln -sv gawk.1 /usr/share/man/man1/awk.1
+
+install -vDm644 doc/{awkforai.txt,*.{eps,pdf,jpg}} -t /usr/share/doc/gawk-5.3.1
+```
+
+### findutils
+```sh
+#prep sources 
+cd /packages
+tar -xf findutils-4.10.0.tar.xz 
+cd findutils-4.10.0
+
+./configure --prefix=/usr --localstatedir=/var/lib/locate
+make CFLAGS="$CFLAGS -static"
+make install
+```
+
+### groff
+```sh
+#prep sources 
+cd /packages
+tar -xf groff-1.23.0.tar.gz 
+cd groff-1.23.0
+
+PAGE=letter ./configure --prefix=/usr
+
+make
+make install
+```
+
+### procps
+```sh
+#prep sources 
+cd /packages
+tar -xf procps-ng-4.0.5.tar.xz
+cd procps-ng-4.0.5
+
+./configure --prefix=/usr                           \
+            --docdir=/usr/share/doc/procps-ng-4.0.5 \
+            --disable-kill                          \
+            --enable-watch8bit
+
+# configure used echo -e to generate files, but my built in echo command doesn't support it
+# So it was printing a literal -e.
+sed -i 's/^-e };$/};/' local/capnames.h
+sed -i 's/^#define CAPABILITY_COUNT 40$/#define CAPABILITY_COUNT 41/' local/capnames.h
+
+make
+make install
+```
+### Util-Linux
+```sh
+#prep sources 
+cd /packages
+tar -xf util-linux-2.40.4.tar.xz 
+cd util-linux-2.40.4
+
+# install will need this group to exist
+echo "tty:x:5:" >> /etc/group
+
+./configure --bindir=/usr/bin     \
+            --libdir=/usr/lib     \
+            --runstatedir=/run    \
+            --sbindir=/usr/sbin   \
+            --disable-chfn-chsh   \
+            --disable-login       \
+            --disable-nologin     \
+            --disable-su          \
+            --disable-setpriv     \
+            --disable-runuser     \
+            --disable-pylibmount  \
+            --disable-liblastlog2 \
+            --without-python      \
+            --without-systemd     \
+            --without-systemdsystemunitdir        \
+            ADJTIME_PATH=/var/lib/hwclock/adjtime \
+            --docdir=/usr/share/doc/util-linux-2.40.4
+
+make
+make install
+```
+
+### markupsafe
+```sh
+#prep sources 
+cd /packages
+tar -xf markupsafe-3.0.2.tar.gz 
+cd markupsafe-3.0.2
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+pip3 install --no-index --find-links dist Markupsafe
+```
+
+
+### jinja2
+```sh
+#prep sources 
+cd /packages
+tar -xf jinja2-3.1.5.tar.gz 
+cd jinja2-3.1.5
+
+pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+pip3 install --no-index --find-links dist Jinja2
+```
+
+
+### Eudev
+Originally I was going to use systemd udev, but it will not build against musl.
+Chimera linux has a lot of patches for udev and maybe some day I'll try and build
+it, but eudev should work fine.
+
+https://github.com/chimera-linux/cports/tree/master/main/udev
+
+```sh
+#prep sources 
+cd /packages
+tar -xf  eudev-3.2.14.tar.gz 
+cd  eudev-3.2.14
+
+./configure --prefix=/usr           \
+            --bindir=/sbin          \
+            --sbindir=/sbin         \
+            --libdir=/usr/lib       \
+            --sysconfdir=/etc       \
+            --libexecdir=/lib       \
+            --with-rootprefix=      \
+            --enable-manpages      
+
+make
+
+mkdir -pv /lib/udev/rules.d
+mkdir -pv /etc/udev/rules.d
+
+make install
+
+# I know these rules are old. If they don't work we can go from there.
+tar -xvf /packages/udev-lfs-20171102.tar.xz
+make -f udev-lfs-20171102/Makefile.lfs install
+
+udevadm hwdb --update
+```
+
+https://github.com/eudev-project/eudev/releases/download/v3.2.14/eudev-3.2.14.tar.gz
+
+### UEFI
+Since most systems support uefi we're going to build grub to support it out of the box
+
+### which
+```sh
+#prep sources 
+cd /packages
+tar -xf which-2.23.tar.gz
+cd which-2.23
+
+./configure --prefix=/usr 
+make CFLAGS="$CFLAGS -static"
+
+make install
+```
+
+### libaio
+```sh
+#prep sources 
+cd /packages
+tar -xf libaio-0.3.113.tar.gz
+cd libaio-0.3.113
+
+sed -i '/install.*libaio.a/s/^/#/' src/Makefile
+
+make 
+make install
+```
+
+### LVM2
+
+```sh
+Device Drivers --->
+  [*] Block devices --->                                               [BLK_DEV]
+    <*/M> RAM block device support                                 [BLK_DEV_RAM]
+  [*] Multiple devices driver support (RAID and LVM) --->                   [MD]
+    <*/M> Device mapper support                                     [BLK_DEV_DM]
+    <*/M>   Crypt target support                                      [DM_CRYPT]
+    <*/M>   Snapshot target                                        [DM_SNAPSHOT]
+    <*/M>   Thin provisioning target                      [DM_THIN_PROVISIONING]
+    <*/M>   Cache target (EXPERIMENTAL)                               [DM_CACHE]
+    <*/M>   Mirror target                                            [DM_MIRROR]
+    <*/M>   Zero target                                                [DM_ZERO]
+    <*/M>   I/O delaying target                                       [DM_DELAY]
+
+Kernel hacking --->
+  Generic Kernel Debugging Instruments --->
+    [*] Magic SysRq key                                            [MAGIC_SYSRQ]
+```
+
+```sh
+#prep sources 
+cd /packages
+tar -xf LVM2.2.03.30.tgz
+cd LVM2.2.03.30
+
+PATH+=:/usr/sbin                \
+./configure --prefix=/usr       \
+            --enable-cmdlib     \
+            --enable-pkgconfig  \
+            --enable-udev_sync  
+
+sed -i 's/!(stdin = fopen(_PATH_DEVNULL, "r"))/!(freopen(_PATH_DEVNULL, "r", stdin))/g' tools/lvmcmdline.c
+sed -i 's/!(stdout = fopen(_PATH_DEVNULL, "w"))/!(freopen(_PATH_DEVNULL, "w", stdout))/g' tools/lvmcmdline.c
+sed -i 's/!(stderr = fopen(_PATH_DEVNULL, "w"))/!(freopen(_PATH_DEVNULL, "w", stderr))/g' tools/lvmcmdline.c
+
+make
+
+make install
+rm -fv /usr/lib/udev/rules.d/69-dm-lvm.rules
+```
+
+### fuse
+
+```sh
+File systems --->
+  <*/M> FUSE (Filesystem in Userspace) support                         [FUSE_FS]
+  <*/M>   Character device in Userspace support                           [CUSE]
+```
+
+```sh
+#prep sources 
+cd /packages
+tar -xf fuse-3.16.2.tar.gz
+cd fuse-3.16.2
+
+sed -i '/^udev/,$ s/^/#/' util/meson.build &&
+
+mkdir build &&
+cd    build &&
+
+meson setup --prefix=/usr --buildtype=release .. &&
+ninja
+
+ninja install                  &&
+chmod u+s /usr/bin/fusermount3 &&
+
+cd ..                          &&
+cp -Rv doc/html -T /usr/share/doc/fuse-3.16.2 &&
+install -v -m644   doc/{README.NFS,kernel.txt} \
+                   /usr/share/doc/fuse-3.16.2
+
+cat > /etc/fuse.conf << "EOF"
+# Set the maximum number of FUSE mounts allowed to non-root users.
+# The default is 1000.
+#
+#mount_max = 1000
+
+# Allow non-root users to specify the 'allow_other' or 'allow_root'
+# mount options.
+#
+#user_allow_other
+EOF
+
+```
+
+### libpng
+```sh
+#prep sources 
+cd /packages
+tar -xf libpng-1.6.46.tar.xz
+cd libpng-1.6.46
+
+./configure --prefix=/usr
+make
+
+
+make install 
+mkdir -v /usr/share/doc/libpng-1.6.46 
+cp -v README libpng-manual.txt /usr/share/doc/libpng-1.6.46
+```
+
+### freetype
+The BLFS books recommands building freetype -> harfBuzz -> freetype
+
+harfbuzz has a lot of deps and I don't believe we need it.
+
+```sh
+#prep sources 
+cd /packages
+tar -xf freetype-2.13.3.tar.xz
+cd freetype-2.13.3
+
+tar -xf /packages/freetype-doc-2.13.3.tar.xz --strip-components=2 -C docs
+
+sed -ri "s:.*(AUX_MODULES.*valid):\1:" modules.cfg &&
+
+sed -r "s:.*(#.*SUBPIXEL_RENDERING) .*:\1:" \
+    -i include/freetype/config/ftoption.h  &&
+
+./configure --prefix=/usr --enable-freetype-config --disable-static &&
+make
+
+make install
+
+cp -v -R docs -T /usr/share/doc/freetype-2.13.3 &&
+rm -v /usr/share/doc/freetype-2.13.3/freetype-config.1
+```
+
+### mandoc
+Why are there so many tools for generating manpages???
+
+```sh
+#prep sources 
+cd /packages
+tar -xf mandoc.tar.gz
+cd mandoc-1.14.6/
+
+./configure --prefix=/usr
+make 
+
+# we only need mandoc, not it's man program.
+cp -apvr mandoc /usr/bin/mandoc
+```
+
+### efivar
+```sh
+#prep sources 
+cd /packages
+tar -xf efivar-39.tar.gz 
+cd efivar-39
+
+make CC=clang ENABLE_DOCS=1
+make install ENABLE_DOCS=1 LIBDIR=/usr/lib
+```
+
+### popt
+```sh
+#prep sources 
+cd /packages
+tar -xf popt-1.19.tar.gz
+cd popt-1.19
+
+./configure --prefix=/usr 
+make CC=clang
+make install
+```
+
+### Efibootmgr
+```sh
+#prep sources 
+cd /packages
+tar -xf efibootmgr-18.tar.gz
+cd efibootmgr-18
+
+make CC=clang EFIDIR=LFS EFI_LOADER=grubx64.efi
+make install EFIDIR=LFS
+```
+
+### gzip
+```sh
+#prep sources 
+cd /packages
+tar -xf gzip-1.13.tar.xz
+cd gzip-1.13
+
+./configure --prefix=/usr
+make CFLAGS="$CFLAGS -static"
+make install
+```
+
+### iproute
+```sh
+#prep sources 
+cd /packages
+tar -xf iproute2-6.13.0.tar.xz 
+cd iproute2-6.13.0
+
+sed -i /ARPD/d Makefile
+rm -fv man/man8/arpd.8
+
+make CC=clang NETNS_RUN_DIR=/run/netns \
+    CFLAGS="-I../include -static -D_GNU_SOURCE -DHAVE_SETNS -DHAVE_OPEN_BY_HANDLE_AT \$(CFLAGS)"
+    
+make CC=clang SBINDIR=/usr/sbin install
+
+install -vDm644 COPYING README* -t /usr/share/doc/iproute2-6.13.0
+```
+
+### kbd
+```sh
+#prep sources 
+cd /packages
+tar -xf kbd-2.7.1.tar.xz 
+cd kbd-2.7.1
+
+patch -Np1 -i /packages/kbd-2.7.1-backspace-1.patch
+
+sed -i '/RESIZECONS_PROGS=/s/yes/no/' configure
+sed -i 's/resizecons.8 //' docs/man/man8/Makefile.in
+
+./configure --prefix=/usr --disable-vlock
+
+make
+make install
+
+cp -R -v docs/doc -T /usr/share/doc/kbd-2.7.1
+```
+
+### libpipeline
+```sh
+#prep sources 
+cd /packages
+tar -xf libpipeline-1.5.8.tar.gz 
+cd libpipeline-1.5.8
+
+./configure --prefix=/usr
+make
+make install
+```
+
+### make
+```sh
+#prep sources 
+cd /packages
+tar -xf make-4.4.1.tar.gz
+cd make-4.4.1
+
+./configure --prefix=/usr
+make
+make install
+```
+
+### patch
+```sh
+#prep sources 
+cd /packages
+tar -xf patch-2.7.6.tar.xz 
+cd patch-2.7.6
+
+./configure --prefix=/usr
+make
+make install
+```
+
+### tar
+```sh
+#prep sources 
+cd /packages
+tar -xf  tar-1.35.tar.xz 
+cd  tar-1.35
+
+FORCE_UNSAFE_CONFIGURE=1 ./configure --prefix=/usr
+make CFLAGS="$CFLAGS -static"
+make install
+
+make -C doc install-html docdir=/usr/share/doc/tar-1.35
+```
+
+### vim
+```sh
+#prep sources 
+cd /packages
+tar -xf vim-9.1.1166.tar.gz
+cd vim-9.1.1166
+
+echo '#define SYS_VIMRC_FILE "/etc/vimrc"' >> src/feature.h
+
+./configure CFLAGS="-static" --prefix=/usr
+make
+make install
+
+ln -sv vim /usr/bin/vi
+for L in  /usr/share/man/{,*/}man1/vim.1; do
+    ln -sv vim.1 $(dirname $L)/vi.1
+done
+
+ln -sv ../vim/vim91/doc /usr/share/doc/vim-9.1.1166
+
+cat > /etc/vimrc << "EOF"
+" Begin /etc/vimrc
+
+" Ensure defaults are set before customizing settings, not after
+source $VIMRUNTIME/defaults.vim
+let skip_defaults_vim=1
+
+set nocompatible
+set backspace=2
+set mouse=
+syntax on
+if (&term == "xterm") || (&term == "putty")
+  set background=dark
+endif
+
+" End /etc/vimrc
+EOF
+```
+
+### man-db
+```sh
+#prep sources 
+cd /packages
+tar -xf man-db-2.13.0.tar.xz 
+cd man-db-2.13.0
+
+./configure --prefix=/usr                         \
+            --docdir=/usr/share/doc/man-db-2.13.0 \
+            --sysconfdir=/etc                     \
+            --disable-setuid                      \
+            --enable-cache-owner=bin              \
+            --with-browser=/usr/bin/lynx          \
+            --with-vgrind=/usr/bin/vgrind         \
+            --with-grap=/usr/bin/grap             \
+            --with-systemdtmpfilesdir=            \
+            --with-systemdsystemunitdir=
+
+make
+make install
+```
+
+### E2fsprogs
+```sh
+#prep sources 
+cd /packages
+tar -xf e2fsprogs-1.47.2.tar.gz 
+cd e2fsprogs-1.47.2
+
+mkdir -v build
+cd       build
+
+../configure --prefix=/usr           \
+             --sysconfdir=/etc       \
+             --enable-elf-shlibs     \
+             --disable-libblkid      \
+             --disable-libuuid      
+
+make CC=clang
+make install
+
+gunzip -v /usr/share/info/libext2fs.info.gz
+install-info --dir-file=/usr/share/info/dir /usr/share/info/libext2fs.info
+
+makeinfo -o      doc/com_err.info ../lib/et/com_err.texinfo
+install -v -m644 doc/com_err.info /usr/share/info
+install-info --dir-file=/usr/share/info/dir /usr/share/info/com_err.info
+
+sed 's/metadata_csum_seed,//' -i /etc/mke2fs.conf
+```
+### Sysklogd
+```sh
+#prep sources 
+cd /packages
+tar -xf sysklogd-2.7.2.tar.gz 
+cd sysklogd-2.7.2
+
+./configure --prefix=/usr      \
+            --sysconfdir=/etc  \
+            --runstatedir=/run \
+            --without-logger   \
+            --docdir=/usr/share/doc/sysklogd-2.7.2
+
+make
+make install
+
+cat > /etc/syslog.conf << "EOF"
+# Begin /etc/syslog.conf
+
+auth,authpriv.* -/var/log/auth.log
+*.*;auth,authpriv.none -/var/log/sys.log
+daemon.* -/var/log/daemon.log
+kern.* -/var/log/kern.log
+mail.* -/var/log/mail.log
+user.* -/var/log/user.log
+*.emerg *
+
+# Do not open any internet ports.
+secure_mode 2
+
+# End /etc/syslog.conf
+EOF
+```
+### Dinit
+```sh
+# Clean up old init systm
+rm -rf /sbin/init
+rm  -rf /etc/inittab
+rm  -rf /sbin/halt
+rm  -rf /sbin/poweroff
+rm  -rf /sbin/reboot
+
+#prep sources 
+cd /packages
+tar -xf dinit-0.20.0.tar.xz
+cd dinit-0.20.0
+
+# I am building dinit statically. Under no circumstances should the init system need to 
+# load dynamic libraries! 
+./configure CC=clang CXX=clang++ CFLAGS="-static  -fno-pie" CXXFLAGS="-static  -fno-pie" LDFLAGS="-static -fno-pie -lc++ -lc++abi -lunwind" --enable-shutdown --enable-cgroups 
+make
+
+make check 
+
+make install
+
+#  Dinit doesn't install a /sbin/init and so you have to options
+# copy /sbin/dinit to /sbin/init, symlink it or change init=/bin/dinit 
+# on the kernel boot parameters.
+
+ln -sfv /usr/bin/dinit /sbin/init
+
+mkdir -vp /etc/dinit.d
+
+```
+
+### Dinit Service Files
+```sh
+#prep sources 
+cd /packages
+tar -xf 12.3.tar.gz
+cd lfs-dinit-12.3/
+
+cp -avpr * /etc/dinit.d
+
+```
+
+### libunistring
+```sh
+#prep sources 
+cd /packages
+tar -xf libunistring-1.2.tar.gz
+cd libunistring-1.2
+
+./configure --prefix=/usr
+make
+
+make install
+```
+
+### libidn
+```sh
+#prep sources 
+cd /packages
+tar -xf libidn2-2.3.4.tar.gz 
+cd libidn2-2.3.4
+
+./configure --prefix=/usr \
+            LDFLAGS="-Wl,--undefined-version"
+make
+
+make install
+```
+### libpsl
+```sh
+#prep sources 
+cd /packages
+tar -xf libpsl-0.21.5.tar.gz 
+cd libpsl-0.21.5
+
+./configure --prefix=/usr
+make
+
+make install
+```
+### wget
+```sh
+#prep sources 
+cd /packages
+tar -xf wget-1.25.0.tar.gz
+cd wget-1.25.0
+
+./configure --prefix=/usr --sysconfdir=/etc  --with-ssl=openssl 
+make
+make install
+```
+### p11
+```sh
+#prep sources 
+cd /packages
+tar -xf p11-kit-0.24.1.tar.xz 
+cd p11-kit-0.24.1
+
+sed '20,$ d' -i trust/trust-extract-compat
+
+cat >> trust/trust-extract-compat << "EOF"
+# Copy existing anchor modifications to /etc/ssl/local
+/usr/libexec/make-ca/copy-trust-modifications
+
+# Update trust stores
+/usr/sbin/make-ca -r
+EOF
+
+mkdir p11-build
+cd p11-build
+
+meson --prefix=/usr \
+    --buildtype=release \
+    -D trust_paths=/etc/pki/anchors
+
+ninja
+
+if [ "$RUN_TESTS" = "1" ]; then
+    set +e
+    ninja test
+    set -e
+fi
+
+ninja install
+
+ln -sf /usr/libexec/p11-kit/trust-extract-compat \
+    /usr/bin/update-ca-certificates
+
+ln -sfv ./pkcs11/p11-kit-trust.so /usr/lib/libnssckbi.so
+```
+### make_certs
+```sh
+#prep sources 
+cd /packages
+tar -xf  make-ca-1.15.tar.gz
+cd  make-ca-1.15
+
+make install
+install -dm755 /etc/ssl/local
+
+wget --no-check-certificate  https://hg.mozilla.org/mozilla-central/raw-file/tip/security/nss/lib/ckfw/builtins/certdata.txt
+mkdir -pv /etc/make-ca/
+cp certdata.txt /etc/make-ca/
+make install
+/usr/sbin/make-ca --force
+
+cat > /etc/resolv.conf << "EOF"
+# OpenDNS servers
+nameserver 208.67.222.222
+nameserver 208.67.220.220
+EOF
+```
+### curl
+```sh
+#prep sources 
+cd /packages
+tar -xf curl-8.0.1.tar.xz
+cd curl-8.0.1
+
+./configure --prefix=/usr --with-ssl
+make
+make install
+```
+
+### ICU
+```sh
+#prep sources 
+cd /packages
+tar -xf icu4c-78.2-sources.tgz
+cd icu
+
+cd source                 
+
+./configure --prefix=/usr 
+make
+make install
+```
+
+### libxml2
+```sh
+#prep sources 
+cd /packages
+tar -xf libxml2-2.13.6.tar.xz
+cd libxml2-2.13.6
+
+./configure --prefix=/usr           \
+            --sysconfdir=/etc       \
+            --disable-static        \
+            --with-history          \
+            --with-icu              \
+            PYTHON=/usr/bin/python3 \
+            --docdir=/usr/share/doc/libxml2-2.13.6 
+make
+
+make install
+```
+
+### libuv
+```sh
+#prep sources 
+cd /packages
+tar -xf libuv-v1.50.0.tar.gz
+cd libuv-v1.50.0
+
+sh autogen.sh                              
+./configure --prefix=/usr 
+make 
+
+make install
+```
+
+### PCRE2
+```sh
+#prep sources 
+cd /packages
+tar -xf pcre2-10.45.tar.bz2
+cd pcre2-10.45
+
+./configure --prefix=/usr                       \
+            --docdir=/usr/share/doc/pcre2-10.45 \
+            --enable-unicode                    \
+            --enable-jit                        \
+            --enable-pcre2-16                   \
+            --enable-pcre2-32                   \
+            --enable-pcre2grep-libz             \
+            --enable-pcre2grep-libbz2           \
+            --enable-pcre2test-libreadline      
+make
+make install
+```
+
+### nettle
+```sh
+#prep sources 
+cd /packages
+tar -xf nettle-3.10.1.tar.gz
+cd nettle-3.10.1
+
+./configure --prefix=/usr
+make
+
+make install
+chmod   -v   755 /usr/lib/lib{hogweed,nettle}.so 
+install -v -m755 -d /usr/share/doc/nettle-3.10.1 
+install -v -m644 nettle.{html,pdf} /usr/share/doc/nettle-3.10.1
+```
+
+### LZO
+```sh
+#prep sources 
+cd /packages
+tar -xf lzo-2.10.tar.gz
+cd lzo-2.10
+./configure --prefix=/usr                    \
+            --enable-shared                  \
+            --docdir=/usr/share/doc/lzo-2.10 
+make
+
+make install
+```
+
+### libarchive
+```sh
+#prep sources 
+cd /packages
+tar -xf libarchive-3.7.7.tar.xz
+cd libarchive-3.7.7
+
+./configure --prefix=/usr \
+            LDFLAGS="$LDFLAGS -licuuc -licudata"
+make
+
+make install
+
+ln -sfv bsdunzip /usr/bin/unzip
+```
+
+### cmake 
+Is cmake really worth it? Every package but curl and wget since ### libunistring is in the 
+dep chain of cmake. And for what another shitty build system?
+```sh
+#prep sources 
+cd /packages
+tar -xf cmake-4.0.0.tar.gz 
+cd cmake-4.0.0
+
+sed -i '/"lib64"/s/64//' Modules/GNUInstallDirs.cmake &&
+
+./bootstrap --prefix=/usr        \
+            --system-libs        \
+            --mandir=/share/man  \
+            --no-system-jsoncpp  \
+            --no-system-cppdap   \
+            --no-system-librhash \
+            --docdir=/share/doc/cmake-4.0.0
+make
+make install
+```
+
+### swig
+```sh
+#prep sources 
+cd /packages
+tar -xf v4.4.1.tar.gz
+cd swig-4.4.1
+
+./autogen.sh 
+./configure --prefix=/usr \
+            --without-alllang \
+            --with-python=/usr/bin/python3 \
+            --without-pcre \
+            --disable-ccache
+make 
+make install
+```
+
+### LLVM
+
+I highly recommend backing up the chroot before continuting. Sometimes LLVM/clang 
+builds just fine. At other times it fails and breaks the system compiler.
+
+In a new terminal cd to $HOME/mlfs and run the bellow command.
+
+It will create a tarball and not backup the system created dirs. So there is no need to 
+exit the chroot and unbind mount the directories.
+
+This needs sudo to copy files marked as owned by root.
+```sh
+sudo tar cf rootfs-003-nollvm.tar.gz \
+    --exclude=rootfs/dev/* \
+    --exclude=rootfs/proc/* \
+    --exclude=rootfs/sys/* \
+    --exclude=rootfs/run/* \
+    rootfs
+```
+
+```sh
+#prep sources 
+# This flags lets you set your backends
+#      -DLLVM_TARGETS_TO_BUILD="X86"            \
+
+# If you want to capture the output you can use the tee command.
+# tee will let you both capture the output and have it still
+# printed to the scree. -- Though you'll lose color output.
+# This is an example of the cmake --build being piped in.
+# |  tee /tmp/build-order.log
+
+cd /packages
+tar -xf llvmorg-21.1.8.tar.gz
+cd llvm-project-llvmorg-21.1.8
+
+mkdir build
+cd build
+
+cmake -DCMAKE_INSTALL_PREFIX=/usr              \
+      -DCMAKE_BUILD_TYPE=Release               \
+      -DCMAKE_C_COMPILER=clang                 \
+      -DCMAKE_CXX_COMPILER=clang++             \
+      -DLLVM_ENABLE_PROJECTS="clang;clang-tools-extra;lld;lldb;polly" \
+      -DLLVM_ENABLE_RUNTIMES="compiler-rt;libcxx;libcxxabi;libunwind;openmp" \
+      -DLLVM_ENABLE_LLD=ON                     \
+      -DLLVM_TARGETS_TO_BUILD="all"            \
+      -DLLVM_BUILD_LLVM_DYLIB=ON               \
+      -DLLVM_LINK_LLVM_DYLIB=ON                \
+      -DLLVM_ENABLE_LTO=OFF                    \
+      -DLLVM_ENABLE_LIBCXX=ON                  \
+      -DLLVM_INSTALL_UTILS=ON                  \
+      -DLLVM_ENABLE_FFI=ON                     \
+      -DLLVM_ENABLE_ZLIB=ON                    \
+      -DLLVM_ENABLE_ZSTD=ON                    \
+      -DLLVM_ENABLE_LIBXML2=ON                 \
+      -DLLVM_ENABLE_ASSERTIONS=OFF             \
+      -DLLVM_INCLUDE_BENCHMARKS=OFF            \
+      -DLLVM_INCLUDE_EXAMPLES=OFF              \
+      -DLLVM_INCLUDE_TESTS=OFF                 \
+      -DCLANG_DEFAULT_CXX_STDLIB=libc++        \
+      -DCLANG_DEFAULT_RTLIB=compiler-rt        \
+      -DCLANG_DEFAULT_LINKER=lld               \
+      -DCLANG_DEFAULT_UNWINDLIB=libunwind      \
+      -DLLDB_ENABLE_PYTHON=ON                  \
+      -DLLDB_ENABLE_LUA=OFF                    \
+      -DLLDB_ENABLE_CURSES=ON                  \
+      -DCOMPILER_RT_BUILD_SANITIZERS=ON        \
+      -DCOMPILER_RT_BUILD_XRAY=ON              \
+      -DCOMPILER_RT_BUILD_LIBFUZZER=ON         \
+      -DLLVM_HOST_TRIPLE="x86_64-dkrescue-linux-musl" \
+      -DLLVM_DEFAULT_TARGET_TRIPLE="x86_64-dkrescue-linux-musl" \
+      -DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON    \
+      -DLIBCXX_HAS_MUSL_LIBC=ON               \
+      -DLIBCXX_USE_COMPILER_RT=ON              \
+      -DLIBCXXABI_USE_COMPILER_RT=ON           \
+      -DCOMPILER_RT_GWP_ASAN_ENABLE_BACKTRACE=OFF \
+      -DLIBCXXABI_USE_LLVM_UNWINDER=ON         \
+      -DLIBUNWIND_USE_COMPILER_RT=ON           \
+      -DCOMPILER_RT_BUILD_GWP_ASAN=OFF          \
+      -Wno-dev                                 \
+      ../llvm
+
+# If you system is low on ram or cpu you may want to not use the make number of processors. 
+cmake --build . --parallel $(nproc)
+cmake --install .
+```
+
+When you're don you should be able to "clang -print-targets" and see the following. If you
+remember we only built our inital llvm with x86 backend.
+
+  Registered Targets:
+    aarch64     - AArch64 (little endian)
+    aarch64_32  - AArch64 (little endian ILP32)
+    aarch64_be  - AArch64 (big endian)
+    amdgcn      - AMD GCN GPUs
+    arm         - ARM
+    arm64       - ARM64 (little endian)
+    arm64_32    - ARM64 (little endian ILP32)
+    armeb       - ARM (big endian)
+    avr         - Atmel AVR Microcontroller
+    bpf         - BPF (host endian)
+    bpfeb       - BPF (big endian)
+    bpfel       - BPF (little endian)
+    hexagon     - Hexagon
+    lanai       - Lanai
+    loongarch32 - 32-bit LoongArch
+    loongarch64 - 64-bit LoongArch
+    mips        - MIPS (32-bit big endian)
+    mips64      - MIPS (64-bit big endian)
+    mips64el    - MIPS (64-bit little endian)
+    mipsel      - MIPS (32-bit little endian)
+    msp430      - MSP430 [experimental]
+    nvptx       - NVIDIA PTX 32-bit
+    nvptx64     - NVIDIA PTX 64-bit
+    ppc32       - PowerPC 32
+    ppc32le     - PowerPC 32 LE
+    ppc64       - PowerPC 64
+    ppc64le     - PowerPC 64 LE
+    r600        - AMD GPUs HD2XXX-HD6XXX
+    riscv32     - 32-bit RISC-V
+    riscv64     - 64-bit RISC-V
+    sparc       - Sparc
+    sparcel     - Sparc LE
+    sparcv9     - Sparc V9
+    spirv       - SPIR-V Logical
+    spirv32     - SPIR-V 32-bit
+    spirv64     - SPIR-V 64-bit
+    systemz     - SystemZ
+    thumb       - Thumb
+    thumbeb     - Thumb (big endian)
+    ve          - VE
+    wasm32      - WebAssembly 32-bit
+    wasm64      - WebAssembly 64-bit
+    x86         - 32-bit X86: Pentium-Pro and above
+    x86-64      - 64-bit X86: EM64T and AMD64
+    xcore       - XCore
+
+
+
+
+### dosfstool
+```sh
+#prep sources 
+cd /packages
+tar -xf  dosfstools-4.2.tar.gz 
+cd  dosfstools-4.2
+
+  ./configure --prefix=/usr            \
+            --enable-compat-symlinks \
+            --mandir=/usr/share/man  \
+            --docdir=/usr/share/doc/dosfstools-4.2 
+  make
+  make install
+```
+### dos2unix
+```sh
+#prep sources 
+cd /packages
+tar -xf dos2unix-7.5.4.tar.gz 
+cd dos2unix-7.5.4
+
+make
+make prefix=/usr install
+```
+
+### mtools
+```sh
+#prep sources 
+cd /packages
+tar -xf mtools-4.0.48.tar.gz
+cd mtools-4.0.48
+
+./configure --prefix=/usr
+make
+make install
+```
+
+### cpio
+```sh
+#prep sources 
+cd /packages
+tar -xf cpio-2.15.tar.bz2 
+cd cpio-2.15
+
+  ./configure --prefix=/usr \
+              --enable-mt   \
+              --with-rmt=/usr/libexec/rmt 
+  make &&
+  makeinfo --html            -o doc/html      doc/cpio.texi 
+  makeinfo --html --no-split -o doc/cpio.html doc/cpio.texi 
+  makeinfo --plaintext       -o doc/cpio.txt  doc/cpio.texi
+
+  make install &&
+  install -v -m755 -d /usr/share/doc/cpio-2.15}/html 
+  install -v -m644    doc/html/* \
+                      /usr/share/doc/cpio-2.15/html
+  install -v -m644    doc/cpio.{html,txt} \
+                      /usr/share/doc/cpio-2.15
+```
+
+### Net::SSLeay
+```sh
+#prep sources 
+cd /packages
+tar -xf Net-SSLeay-1.94.tar.gz
+cd Net-SSLeay-1.94
+
+yes '' | perl Makefile.PL &&
+make                      &&
+make test || true
+
+make install
+```
+
+### IO::Socket::SSL
+```sh
+#prep sources 
+cd /packages
+tar -xf  IO-Socket-SSL-2.098.tar.gz
+cd  IO-Socket-SSL-2.098
+
+yes '' | perl Makefile.PL &&
+make                      &&
+make test || true
+
+make install
+```
+
+
+### libevent 
+```sh
+#prep sources 
+cd /packages
+tar -xf libevent-2.1.12-stable.tar.gz
+cd libevent-2.1.12-stable
+
+sed -i 's/python/&3/' event_rpcgen.py
+./configure --prefix=/usr 
+make
+make install
+
+```
+
+### ntp
+```sh
+#prep sources 
+cd /packages
+tar -xf  ntp-4.2.8p18.tar.gz 
+cd  ntp-4.2.8p18
+
+groupadd -g 87 ntp &&
+useradd -c "Network Time Protocol" -d /var/lib/ntp -u 87 \
+        -g ntp -s /bin/false ntp
+
+sed -e "s;pthread_detach(NULL);pthread_detach(0);" \
+    -i configure \
+       sntp/configure
+
+./configure --prefix=/usr      \
+            --bindir=/usr/sbin \
+            --sysconfdir=/etc  \
+            --enable-linuxcaps \
+            --with-lineeditlibs=readline \
+            --docdir=/usr/share/doc/ntp-4.2.8p18 &&
+make
+
+make install &&
+install -v -o ntp -g ntp -d /var/lib/ntp
+
+cat > /etc/ntp.conf << "EOF"
+# Asia
+server 0.asia.pool.ntp.org
+
+# Australia
+server 0.oceania.pool.ntp.org
+
+# Europe
+server 0.europe.pool.ntp.org
+
+# North America
+server 0.north-america.pool.ntp.org
+
+# South America
+server 2.south-america.pool.ntp.org
+
+driftfile /var/lib/ntp/ntp.drift
+pidfile   /run/ntpd.pid
+EOF
+
+```
+
+### dhcpcd
+```sh
+#prep sources 
+cd /packages
+tar -xf dhcpcd-10.3.0.tar.xz 
+cd dhcpcd-10.3.0
+install  -v -m700 -d /var/lib/dhcpcd &&
+
+groupadd -g 52 dhcpcd        
+useradd  -c 'dhcpcd PrivSep' \
+         -d /var/lib/dhcpcd  \
+         -g dhcpcd           \
+         -s /bin/false       \
+         -u 52 dhcpcd 
+chown    -v dhcpcd:dhcpcd /var/lib/dhcpcd 
+
+./configure --prefix=/usr                \
+            --sysconfdir=/etc            \
+            --libexecdir=/usr/lib/dhcpcd \
+            --dbdir=/var/lib/dhcpcd      \
+            --runstatedir=/run           \
+            --disable-privsep         
+make
+make install
+
+cat > /etc/sysconfig/ifconfig.eth0 << "EOF"
+ONBOOT="yes"
+IFACE="eth0"
+SERVICE="dhcpcd"
+DHCP_START="-b -q -h $HOSTNAME <insert appropriate start options here>"
+DHCP_STOP="-k <insert additional stop options here>"
+EOF
+
+cat > /etc/resolv.conf << "EOF"
+# OpenDNS servers
+nameserver 208.67.222.222
+nameserver 208.67.220.220
+EOF
+
+```
+
+###  eLinks 
+This package is being included not only so you can surface the internet to find 
+other packages from the BLFS book and other sources, but also to qualify as a general 
+purpose OS which can connect to the internet. 
+```sh
+#prep sources 
+cd /packages
+tar -xf  elinks-0.19.1.tar.xz
+cd  elinks-0.19.1
+
+sh autogen.sh
+./configure --prefix=/usr
+make 
+make install
+```
+
+### openssh
+```sh
+#prep sources 
+cd /packages
+tar -xf openssh-10.2p1.tar.gz 
+cd openssh-10.2p1
+
+./configure --prefix=/usr
+make
+make install
+```
+
+### Rsync 
+Linux requires rsync to properly install the headers
+```sh
+#prep sources 
+cd /packages
+tar -xf rsync-3.4.1.tar.gz
+cd rsync-3.4.1
+
+./configure --prefix=/usr   --disable-xxhash
+
+make
+make install
+```
+
+
+
+### gnu-binutls
+```sh
+#prep sources 
+cd /packages
+tar -xf binutils-2.44.tar.xz 
+cd binutils-2.44
+
+
+mkdir -v build
+cd       build
+
+../configure --prefix=/usr       \
+             --sysconfdir=/etc   \
+             --enable-ld=default \
+             --enable-plugins    \
+             --enable-shared     \
+             --disable-werror    \
+             --enable-64-bit-bfd \
+             --enable-new-dtags  \
+             --with-system-zlib  \
+             --enable-default-hash-style=gnu
+
+make tooldir=/usr
+
+# the LFS heavly suggest testing this program. -- I'm not too
+# worried given that we've built everything thus far with clang/musl.
+# make sure to build expect and dejagnu first 
+# make -k check
+
+make tooldir=/usr install
+```
+
+### GCC 
+This is for telling gcc to use the llvm versions
+             AS=llvm-as               \
+             LD=ld.lld                \
+             AR=llvm-ar               \
+             RANLIB=llvm-ranlib       \
+             NM=llvm-nm
+
+```sh
+#prep sources 
+cd /packages
+tar -xf gcc-15.2.0.tar.gz
+cd gcc-15.2.0
+case $(uname -m) in
+  x86_64)
+    sed -e '/m64=/s/lib64/lib/' \
+        -i.orig gcc/config/i386/t-linux64
+  ;;
+esac
+
+mkdir -v build
+cd       build
+
+../configure --prefix=/usr            \
+             --build=x86_64-pc-linux-musl \
+             --host=x86_64-pc-linux-musl \
+             --target=x86_64-pc-linux-musl \
+             --enable-languages=c,c++ \
+             --enable-default-pie     \
+             --enable-default-ssp     \
+             --enable-host-pie        \
+             --disable-multilib       \
+             --disable-fixincludes    \
+             --with-system-zlib       
+
+make 
+
+make install
+
+ln -svr /usr/bin/cpp /usr/lib
+
+ln -sv gcc.1 /usr/share/man/man1/cc.1
+```
+
+### grub
+If you need UEFI support make sure these kernel configs are set
+
+```sh
+Processor type and features --->
+  [*] EFI runtime service support                                          [EFI]
+  [*]   EFI stub support                                              [EFI_STUB]
+
+-*- Enable the block layer --->                                          [BLOCK]
+  Partition Types --->
+    [ /*] Advanced partition selection                      [PARTITION_ADVANCED]
+    [*]     EFI GUID Partition support                           [EFI_PARTITION]
+
+File systems --->
+  DOS/FAT/EXFAT/NT Filesystems --->
+    <*/M> VFAT (Windows-95) fs support                                 [VFAT_FS]
+  Pseudo filesystems --->
+    <*/M> EFI Variable filesystem                                    [EFIVAR_FS]
+  -*- Native language support --->                                         [NLS]
+    <*/M> Codepage 437 (United States, Canada)                [NLS_CODEPAGE_437]
+    <*/M> NLS ISO 8859-1  (Latin 1; Western European Languages)  [NLS_ISO8859_1]
+```
+
+```sh
+#prep sources 
+cd /packages
+tar -xf grub-2.12.tar.xz 
+cd grub-2.12
+
+unset {C,CPP,CXX,LD}FLAGS
+
+mkdir -pv /usr/share/fonts/unifont &&
+gunzip -c /packages/unifont-16.0.01.pcf.gz > /usr/share/fonts/unifont/unifont.pcf
+
+
+echo depends bli part_gpt > grub-core/extra_deps.lst
+
+# First build of grub for legecy/BIOS mode
+./configure --prefix=/usr          \
+            --sysconfdir=/etc      \
+            --disable-efiemu       \
+            --disable-werror       \
+            --with-platform=pc     \
+            CC=gcc                 \
+            CXX=g++
+
+make
+make install
+mv -v /etc/bash_completion.d/grub /usr/share/bash-completion/completions
+
+
+# Second build to add eufi support.
+cd /packages
+tar -xf grub-2.12.tar.xz 
+cd grub-2.12
+
+echo depends bli part_gpt > grub-core/extra_deps.lst
+
+# This stubs out a bios only file
+touch include/grub/machine/int.h
+
+./configure --prefix=/usr        \
+            --sysconfdir=/etc    \
+            --disable-efiemu     \
+            --with-platform=efi  \
+            --target=x86_64      \
+            --disable-werror     \
+            --disable-net        \
+            CC=gcc                 \
+            CXX=g++
+
+# patch make files to build zstd with -m64 flag
+sed -i 's/^zstd_module_CFLAGS = \(.*\)/zstd_module_CFLAGS = -m64 \1/' grub-core/Makefile
+sed -i 's/^zstd_module_CFLAGS = \(.*\)/zstd_module_CFLAGS = -m64 \1/' grub-core/Makefile.am
+
+make
+
+make -C grub-core install
+
+install -vm755 grub-mkfont /usr/bin/ &&
+install -vm644 ascii.h widthspec.h *.pf2 /usr/share/grub/
+
+install -vm755 grub-mount /usr/bin/
+```
+
+
+### ntfs-3g 
+Depends on: Fuse
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+
+./autogen.sh 
+
+./configure --prefix=/usr        \
+            --with-fuse=internal \
+            --docdir=/usr/share/doc/ntfs-3g-2022.10.3 
+make
+
+make install
+
+ln -svf ../bin/ntfs-3g /usr/sbin/mount.ntfs &&
+ln -svf ntfs-3g.8 /usr/share/man/man8/mount.ntfs.8
+```
+
+### Btrfs-progs
+Depends on: LZO LVM2, ntfs-3g
+
+kconfig
+```sh
+File systems --->
+  <*/M> Btrfs filesystem support                                      [BTRFS_FS]
+
+File systems --->
+  <*/M> Btrfs filesystem support                                      [BTRFS_FS]
+  [*]     Btrfs POSIX Access Control Lists                  [BTRFS_FS_POSIX_ACL]
+  [ ]     Btrfs will run sanity tests upon loading   [BTRFS_FS_RUN_SANITY_TESTS]
+  [ ]     Btrfs debugging support                                  [BTRFS_DEBUG]
+  [ ]     Btrfs assert support  
+```
+
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+./configure --prefix=/usr           \
+            --disable-documentation 
+make
+make fssum
+
+make install
+
+# Manually install doc pages
+for i in 5 8; do
+   install Documentation/*.$i /usr/share/man/man$i
+done
+
+```
+
+### jfsutils
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf fsutils-1.1.15.tar.gz
+cd fsutils-1.1.15
+
+patch -Np1 -i /packages/jfsutils-1.1.15-gcc10_fix-1.patch
+
+sed -i "/unistd.h/a#include <sys/types.h>"    fscklog/extract.c &&
+sed -i "/ioctl.h/a#include <sys/sysmacros.h>" libfs/devices.c   &&
+
+./configure &&
+make
+make install
+```
+
+###  Liburcu
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf userspace-rcu-0.15.6.tar.bz2
+cd userspace-rcu-0.15.6
+
+./configure --prefix=/usr    \
+            --docdir=/usr/share/doc/liburcu-0.15.6
+make
+
+make install
+
+```
+
+### Inih-62
+Depends on: meson, ninja
+```sh
+#prep sourcee 
+cd /packages
+tar -xf inih-r62.tar.gz
+cd inih-r62
+
+mkdir build 
+cd    build 
+
+meson setup --prefix=/usr --buildtype=release .. 
+ninja
+
+ninja install
+```
+
+
+
+### xfsprogs
+Depends on: inih, liburcu and icu
+
+kconfig 
+```sh
+File systems --->
+  <*/M> XFS filesystem support                                          [XFS_FS]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf xfsprogs-6.18.0.tar.xz
+cd xfsprogs-6.18.0
+
+make DEBUG=-DNDEBUG     \
+     INSTALL_USER=root  \
+     INSTALL_GROUP=root \
+     LOCAL_CONFIGURE_OPTIONS="--localstatedir=/var"
+
+
+make PKG_DOC_DIR=/usr/share/doc/xfsprogs-6.18.0 install
+make PKG_DOC_DIR=/usr/share/doc/xfsprogs-6.18.0 install-dev
+
+rm -rfv /usr/lib/libhandle.{a,la}
+```
+
+### docutils
+Depends on: Python
+```sh
+#prep sourcee 
+cd /packages
+tar -xf docutils-0.22.4.tar.gz
+cd docutils-0.22.4
+
+for f in /usr/bin/rst*.py; do
+  rm -fv /usr/bin/$(basename $f .py)
+done
+
+
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+pip3 install --no-index --find-links dist --no-user docutils
+
+```
+
+
+### libxslt
+Depends on: libxml2
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libxslt-1.1.45.tar.xz
+cd libxslt-1.1.45
+
+./configure --prefix=/usr    \
+            --without-python \
+            --docdir=/usr/share/doc/libxslt-1.1.45 &&
+make
+
+make install
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### Glib
+Depends on: docutils, libxslt, fuse, meson. ninja
+```sh
+#prep sourcee 
+cd /packages
+tar -xf gobject-introspection-1.86.0.tar.xz
+cd gobject-introspection-1.86.0
+
+patch -Np1 -i /packages/glib-skip_warnings-1.patch
+patch -Np1 -i /packages/glib-2.86.4-upstream_fixes-1.patch
+
+mkdir build &&
+cd    build &&
+
+meson setup ..                  \
+      --prefix=/usr             \
+      --buildtype=release       \
+      -D introspection=disabled \
+      -D glib_debug=disabled    \
+      -D man-pages=enabled      \
+      -D sysprof=disabled       &&
+ninja
+
+ninja install
+
+tar xf /packages/gobject-introspection-1.86.0.tar.xz &&
+
+meson setup gobject-introspection-1.86.0 gi-build \
+            --prefix=/usr --buildtype=release     &&
+ninja -C gi-build
+
+ninja -C gi-build install
+
+meson configure -D introspection=enabled &&
+ninja
+```
+
+### sshfs
+Depends on: Fuse, Openssh, docutils (manpages)
+```sh
+#prep sourcee 
+cd /packages
+tar -xf sshfs-3.7.5.tar.xz
+cd sshfs-3.7.5
+mkdir build 
+cd    build 
+
+meson setup --prefix=/usr --buildtype=release .. 
+ninja
+
+ninja install
+```
+
+
+### mdadm
+Depends on: 
+
+kconfig
+```sh
+Device Drivers --->
+  [*] Multiple devices driver support (RAID and LVM) --->                   [MD]
+    <*/M>   RAID support                                            [BLK_DEV_MD]
+    [*]       Autodetect RAID arrays during kernel boot          [MD_AUTODETECT]
+    # Only the RAID types desired are required:
+    < /*/M> RAID-0 (striping) mode                                    [MD_RAID0]
+    < /*/M> RAID-1 (mirroring) mode                                   [MD_RAID1]
+    < /*/M> RAID-10 (mirrored striping) mode                         [MD_RAID10]
+    < /*/M> RAID-4/RAID-5/RAID-6 mode                               [MD_RAID456]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf mdadm-4.4.tar.xz
+cd mdadm-4.4
+
+sed -e "s/__u8 signature\[4\]/& __attribute__ ((nonstring))/" \
+    -i platform-intel.h
+
+make
+
+make BINDIR=/usr/sbin install
+```
+
+### libusb
+Depends on: 
+
+kconfig
+```sh
+Device Drivers --->
+  [*] USB support --->                                             [USB_SUPPORT]
+    <*/M>   Support for Host-side USB                                      [USB]
+    [*]     PCI based USB host interface                               [USB_PCI]
+    # These are most common USB controller drivers for PC-like systems.
+    # For modern systems often [USB_XHCI_HCD] is the only one needed
+    # even if the system has USB 2.0 ports:
+    < /*/M> xHCI HCD (USB 3.0) support                            [USB_XHCI_HCD]
+    < /*/M> EHCI HCD (USB 2.0) support                            [USB_EHCI_HCD]
+    < /*/M> OHCI HCD (USB 1.1) support                            [USB_OHCI_HCD]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libusb-1.0.29.tar.bz2
+cd libusb-1.0.29
+
+
+./configure --prefix=/usr --disable-static &&
+make
+
+make install
+```
+
+### libgpg-error
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libgpg-error-1.59.tar.bz2
+cd libgpg-error-1.59
+
+./configure --prefix=/usr --sysconfdir=/etc &&
+make
+
+make install &&
+install -v -m644 -D README /usr/share/doc/libgpg-error-1.59/README
+```
+
+###  tl-unx (textlive) 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf install-tl-unx.tar.gz
+cd install-tl-unx
+
+TEXLIVE_INSTALL_PREFIX=/opt/texlive ./install-tl
+```
+
+### libgcrypt
+Depends on: libgpg-error, tl-unx (textlive) 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libgcrypt-1.12.0.tar.bz2
+cd libgcrypt-1.12.0
+
+./configure --prefix=/usr &&
+make                      &&
+
+make -C doc html                                                       &&
+makeinfo --html --no-split -o doc/gcrypt_nochunks.html doc/gcrypt.texi &&
+makeinfo --plaintext       -o doc/gcrypt.txt           doc/gcrypt.texi
+
+make install &&
+install -v -dm755   /usr/share/doc/libgcrypt-1.12.0 &&
+install -v -m644    README doc/{README.apichanges,fips*,libgcrypt*} \
+                    /usr/share/doc/libgcrypt-1.12.0 &&
+
+install -v -dm755   /usr/share/doc/libgcrypt-1.12.0/html &&
+install -v -m644 doc/gcrypt.html/* \
+                    /usr/share/doc/libgcrypt-1.12.0/html &&
+install -v -m644 doc/gcrypt_nochunks.html \
+                    /usr/share/doc/libgcrypt-1.12.0      &&
+install -v -m644 doc/gcrypt.{txt,texi} \
+                    /usr/share/doc/libgcrypt-1.12.0
+```
+### libksba
+Depends on: libgpg-error
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libksba-1.6.7.tar.bz2
+cd libksba-1.6.7
+
+
+./configure --prefix=/usr &&
+make
+make install
+```
+### npth
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+./configure --prefix=/usr &&
+make
+
+make install
+```
+### libassuan
+Depends on: libgpg-error, tl-unx
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libassuan-3.0.2.tar.bz2
+cd libassuan-3.0.2
+
+./configure --prefix=/usr &&
+make                      &&
+
+make -C doc html                                                       &&
+makeinfo --html --no-split -o doc/assuan_nochunks.html doc/assuan.texi &&
+makeinfo --plaintext       -o doc/assuan.txt           doc/assuan.texi
+
+make install &&
+
+install -v -dm755   /usr/share/doc/libassuan-3.0.2/html &&
+install -v -m644 doc/assuan.html/* \
+                    /usr/share/doc/libassuan-3.0.2/html &&
+install -v -m644 doc/assuan_nochunks.html \
+                    /usr/share/doc/libassuan-3.0.2      &&
+install -v -m644 doc/assuan.{txt,texi} \
+                    /usr/share/doc/libassuan-3.0.2
+```
+
+### lmdb
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf LMDB_0.9.35.tar.bz2
+cd LMDB_0.9.35
+
+cd libraries/liblmdb &&
+make                 &&
+sed -i 's| liblmdb.a||' Makefile
+
+make prefix=/usr install
+```
+
+### Cyrus
+Depends on: lmdb
+```sh
+#prep sourcee 
+cd /packages
+tar -xf cyrus-sasl-2.1.28.tar.gz
+cd cyrus-sasl-2.1.28
+
+
+patch -Np1 -i ../cyrus-sasl-2.1.28-gcc15_fixes-1.patch &&
+autoreconf -fiv
+
+sed '/saslint/a #include <time.h>'       -i lib/saslutil.c &&
+sed '/plugin_common/a #include <time.h>' -i plugins/cram.c
+
+./configure --prefix=/usr                       \
+            --sysconfdir=/etc                   \
+            --enable-auth-sasldb                \
+            --with-dblib=lmdb                   \
+            --with-dbpath=/var/lib/sasl/sasldb2 \
+            --with-sphinx-build=no              \
+            --with-saslauthd=/var/run/saslauthd &&
+make -j1
+
+make install &&
+install -v -dm755                          /usr/share/doc/cyrus-sasl-2.1.28/html &&
+install -v -m644  saslauthd/LDAP_SASLAUTHD /usr/share/doc/cyrus-sasl-2.1.28      &&
+install -v -m644  doc/legacy/*.html        /usr/share/doc/cyrus-sasl-2.1.28/html &&
+install -v -dm700 /var/lib/sasl
+```
+
+### OpenLDAP
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf openldap-2.6.12.tgz
+cd openldap-2.6.12
+
+
+patch -Np1 -i /packages/openldap-2.6.12-consolidated-1.patch &&
+autoconf &&
+
+./configure --prefix=/usr     \
+            --sysconfdir=/etc \
+            --disable-static  \
+            --enable-dynamic  \
+            --disable-debug   \
+            --disable-slapd   &&
+
+make depend &&
+make
+
+make install
+```
+
+### GnuPG
+Depends on: curl, fuse, libusb, tl-unx, libassuasn, libgcrypt, libksba, npth, openldap
+```sh
+#prep sourcee 
+cd /packages
+tar -xf gnupg-2.5.17.tar.bz2
+cd gnupg-2.5.17
+
+mkdir build &&
+cd    build &&
+
+../configure --prefix=/usr        \
+             --localstatedir=/var \
+             --sysconfdir=/etc    \
+             --docdir=/usr/share/doc/gnupg-2.5.17 &&
+make &&
+
+makeinfo --html --no-split -I doc -o doc/gnupg_nochunks.html ../doc/gnupg.texi &&
+makeinfo --plaintext       -I doc -o doc/gnupg.txt           ../doc/gnupg.texi &&
+make -C doc html
+
+make install &&
+
+install -v -m755 -d /usr/share/doc/gnupg-2.5.17/html            &&
+install -v -m644    doc/gnupg_nochunks.html \
+                    /usr/share/doc/gnupg-2.5.17/html/gnupg.html &&
+install -v -m644    ../doc/*.texi doc/gnupg.txt \
+                    /usr/share/doc/gnupg-2.5.17 &&
+install -v -m644    doc/gnupg.html/* \
+                    /usr/share/doc/gnupg-2.5.17/html
+```
+
+### Smartmontools
+Depends on: curl, wget, gnupg
+```sh
+#prep sourcee 
+cd /packages
+tar -xf smartmontools-7.5.tar.gz
+cd smartmontools-7.5
+
+./configure --prefix=/usr     \
+            --sysconfdir=/etc \
+            --docdir=/usr/share/doc/smartmontools-7.5 &&
+make
+
+make install
+```
+
+### gptfdisk
+Depends on: popt, icu
+```sh
+#prep sourcee 
+cd /packages
+tar -xf gptfdisk-1.0.10.tar.gz
+cd gptfdisk-1.0.10
+
+
+patch -Np1 -i /packages/gptfdisk-1.0.10-convenience-1.patch &&
+sed -i 's|ncursesw/||' gptcurses.cc &&
+sed -i 's|sbin|usr/sbin|' Makefile  &&
+
+make
+
+make install
+```
+
+### parted
+Depends on: LVM2, dosfstools, tl-unx
+
+kconfig
+```sh
+Device Drivers --->
+  SCSI device support --->
+    [*] SCSI low-level drivers --->                              [SCSI_LOWLEVEL]
+      <M> SCSI debugging host and device simulator                  [SCSI_DEBUG]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf parted-3.6.tar.xz
+cd parted-3.6
+
+sed -i 's/do_version ()/do_version (PedDevice** dev, PedDisk** diskp)/' parted/parted.c
+
+./configure --prefix=/usr --disable-static &&
+make &&
+
+make -C doc html                                       &&
+makeinfo --html      -o doc/html       doc/parted.texi &&
+makeinfo --plaintext -o doc/parted.txt doc/parted.texi
+
+make install &&
+install -v -m755 -d /usr/share/doc/parted-3.6/html &&
+install -v -m644    doc/html/* \
+                    /usr/share/doc/parted-3.6/html &&
+install -v -m644    doc/{FAT,API,parted.{txt,html}} \
+                    /usr/share/doc/parted-3.6
+```
+
+### zsh
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf zsh-5.9.tar.xz
+cd zsh-5.9 
+
+sed -e 's/set_from_init_file/texinfo_&/' \
+    -i Doc/Makefile.in
+
+sed -e 's/^main/int &/'      \
+    -e 's/exit(/return(/'    \
+    -i aczsh.m4 configure.ac &&
+
+sed -e 's/test = /&(char**)/' \
+    -i configure.ac           &&
+
+autoconf
+
+sed -e 's|/etc/z|/etc/zsh/z|g' \
+    -i Doc/*.*
+
+./configure --prefix=/usr            \
+            --sysconfdir=/etc/zsh    \
+            --enable-etcdir=/etc/zsh \
+            --enable-cap             \
+            --enable-gdbm            &&
+make                                 &&
+
+makeinfo  Doc/zsh.texi --html      -o Doc/html &&
+makeinfo  Doc/zsh.texi --plaintext -o zsh.txt  &&
+makeinfo  Doc/zsh.texi --html --no-split --no-headers -o zsh.html
+
+make install                                                    &&
+make infodir=/usr/share/info install.info                       &&
+make htmldir=/usr/share/doc/zsh-5.9/html install.html           &&
+install -v -m644 zsh.{html,txt} Etc/FAQ /usr/share/doc/zsh-5.9
+
+
+cat >> /etc/shells << "EOF"
+/bin/zsh
+EOF
+
+```
+
+### libconfig 
+Depends on: flex
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v1.8.2.tar.gz
+cd libconfig-1.8.2 
+
+autoreconf -fi
+./configure --prefix=/usr
+
+make
+make install
+```
+
+### nwipe
+Depends on: ncurses, libconfig
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v0.40.tar.gz
+cd nwipe-0.40
+
+sh autogen.sh 
+./configure --prefix=/usr
+
+make
+make install
+
+```
+
+### testdisk
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v7.2.tar.gz
+cd testdisk-7.2
+
+sh autogen.sh 
+./configure --prefix=/usr
+
+make
+make install
+
+```
+
+### squashfs tools
+Depends on: gzip, xz, zstd, lz4 lzo
+```sh
+#prep sourcee 
+cd /packages
+tar -xf squashfs-tools-4.7.5.tar.gz
+cd squashfs-tools-4.7.5
+
+cd squashfs-tools
+make make GZIP_SUPPORT=1 XZ_SUPPORT=1 ZSTD_SUPPORT=1 LZ4_SUPPORT=1 LZO_SUPPORT=1
+make install
+```
+
+### ddrescuse
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf ddrescue-1.30.tar.lz
+cd ddrescue-1.30
+
+./configure --prefix=/usr
+
+make
+make install
+```
+
+### myrescue
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+mkdir myrescue
+tar -xf myrescue-0.9.8.tar.gz -C myrescue
+cd myrescue/src
+
+make
+
+
+sudo cp -apvr myrescue  /usr/bin
+sudo cp -apvr myrescue-bitmap2ppm /usr/bin
+sudo cp -apvr myrescue-stat /usr/bin
+```
+
+### Secure-delete
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf secure-delete_3.1.orig.tar.gz
+cd secure-delete-3.1.orig
+
+sed -i 's/void cleanup()/void cleanup(int sig)/' *.c
+sed -i 's/all: sdel-lib.o srm sfill sswap smem sdel-mod.o/all: sdel-lib.o srm sfill sswap smem/' Makefile
+sed -i '/sdel-mod.o.*\/lib\/modules/d' Makefile
+
+
+make
+install -v -m755 srm sfill sswap smem /usr/bin/
+```
+
+### lm-sensors
+Depends on: Which
+
+kconfig
+```sh
+Power management and ACPI options --->
+  [*] ACPI (Advanced Configuration and Power Interface) Support --->      [ACPI]
+    < /*/M> Battery                                               [ACPI_BATTERY]
+    < /*/M> Thermal Zone                                          [ACPI_THERMAL]
+
+Device Drivers --->
+  NVME Support --->
+    < /*> NVM Express block device                                [BLK_DEV_NVME]
+    # Set [HWMON] to <*> (not <M>!) or it will not show up:
+    [ /*] NVMe hardware monitoring                                  [NVME_HWMON]
+  <*/M> Hardware Monitoring support --->                                 [HWMON]
+    < /*/M> AMD Athlon64/FX or Opteron temperature sensor       [SENSORS_K8TEMP]
+    < /*/M> AMD Family 10h+ temperature sensor                 [SENSORS_K10TEMP]
+    < /*/M> AMD Family 15h processor power                [SENSORS_FAM15H_POWER]
+    < /*/M> Intel Core/Core2/Atom temperature sensor          [SENSORS_CORETEMP]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf lm-sensors-3-6-2.tar.gz
+cd lm-sensors-3-6-2
+
+make PREFIX=/usr        \
+     MANDIR=/usr/share/man
+
+make PREFIX=/usr        \
+     MANDIR=/usr/share/man install &&
+
+install -v -m755 -d /usr/share/doc/lm-sensors-3-6-2 &&
+cp -rv              README INSTALL doc/* \
+                    /usr/share/doc/lm-sensors-3-6-2
+```
+
+### sg3
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf sg3_utils-1.48.tar.xz
+cd sg3_utils-1.48
+
+./configure --prefix=/usr 
+make
+
+make install
+```
+
+### hwdata
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf hwdata-0.404.tar.gz
+cd hwdata-0.404
+
+./configure --prefix=/usr --disable-blacklist
+make install
+
+```
+
+### usbutils
+Depends on: libusb, hwdata, meson, ninja
+```sh
+#prep sourcee 
+cd /packages
+tar -xf usbutils-019.tar.xz
+cd usbutils-019
+
+mkdir build &&
+cd    build &&
+
+meson setup ..            \
+      --prefix=/usr       \
+      --buildtype=release &&
+
+ninja
+
+ninja install
+```
+
+### pciutils
+Depends on: hwdata
+```sh
+#prep sourcee 
+cd /packages
+tar -xf pciutils-3.14.0.tar.gz
+cd pciutils-3.14.0
+
+sed -r '/INSTALL/{/PCI_IDS|update-pciids /d; s/update-pciids.8//}' \
+    -i Makefile
+
+make PREFIX=/usr                \
+     SHAREDIR=/usr/share/hwdata \
+     SHARED=yes
+
+make PREFIX=/usr                \
+     SHAREDIR=/usr/share/hwdata \
+     SHARED=yes                 \
+     install install-lib        &&
+
+chmod -v 755 /usr/lib/libpci.so
+```
+
+
+
+
+### libnl
+Depends on: 
+
+kconfig
+```sh
+General setup --->
+  -*- Namespaces support --->                                       [NAMESPACES]
+    [*] User namespace                                                 [USER_NS]
+    [*] Network namespace                                               [NET_NS]
+
+[*] Networking support --->                                                [NET]
+  Networking options --->
+    [*]   TCP/IP networking                                               [INET]
+    [*]     IP: advanced router                             [IP_ADVANCED_ROUTER]
+    [*]       IP: policy routing                            [IP_MULTIPLE_TABLES]
+    <*/M>   IP: tunneling                                             [NET_IPIP]
+    <*/M>   IP: GRE demultiplexer                              [NET_IPGRE_DEMUX]
+    <*/M>   IP: GRE tunnels over IP                                  [NET_IPGRE]
+    <*/M>   Virtual (secure) IP: tunneling                           [NET_IPVTI]
+    <*>     The IPv6 protocol --->                                        [IPV6]
+      <*/M>   IPv6: IPv6-in-IPv4 tunnel (SIT driver)                  [IPV6_SIT]
+      <*/M>   IPv6: IP-in-IPv6 tunnel (RFC2473)                    [IPV6_TUNNEL]
+      [*]     IPv6: Multiple Routing Tables               [IPV6_MULTIPLE_TABLES]
+    [*]   Network packet filtering framework (Netfilter) --->        [NETFILTER]
+      Core Netfilter Configuration --->
+        <*/M> Netfilter nf_tables support                            [NF_TABLES]
+        [*]     Netfilter nf_tables netdev tables support     [NF_TABLES_NETDEV]
+        {*/M}   Netfilter packet duplication support             [NF_DUP_NETDEV]
+        <*/M>   Netfilter nf_tables netdev packet forwarding support
+                                                           ...  [NFT_FWD_NETDEV]
+    <*/M> 802.1d Ethernet Bridging                                      [BRIDGE]
+    <*/M> 802.1Q/802.1ad VLAN Support                               [VLAN_8021Q]
+    -*-   L3 Master device support                           [NET_L3_MASTER_DEV]
+
+Device Drivers --->
+  [*] Network device support --->                                   [NETDEVICES]
+    [*]   Network core driver support                                 [NET_CORE]
+    <*/M>   Bonding driver support                                     [BONDING]
+    <*/M>   Dummy net driver support                                     [DUMMY]
+    <*/M>   Intermediate Functional Block support                          [IFB]
+    <*/M>   MAC-VLAN support                                           [MACVLAN]
+    <*/M>     MAC-VLAN based tap driver                                [MACVTAP]
+    <*/M>   IP-VLAN support                                             [IPVLAN]
+    <*/M>   Virtual eXtensible Local Area Network (VXLAN)                [VXLAN]
+    <*/M>   IEEE 802.1AE MAC-level encryption (MACsec)                  [MACSEC]
+    <*/M>   Virtual ethernet pair device                                  [VETH]
+    <*/M>   Virtual Routing and Forwarding (Lite)                      [NET_VRF]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libnl-3.12.0.tar.gz
+cd libnl-3.12.0
+
+./configure --prefix=/usr     \
+            --sysconfdir=/etc \
+
+make
+
+make install
+
+
+mkdir -vp /usr/share/doc/libnl-3.12.0 &&
+tar -xf /packages/ibnl-doc-3.12.0.tar.gz --strip-components=1 --no-same-owner \
+    -C  /usr/share/doc/libnl-3.12.0
+```
+
+
+### wpa_supplicant
+Depends on: libnl, libxml2
+
+kconfig
+```sh
+[*] Networking support --->                                                [NET]
+  [*] Wireless --->                                                   [WIRELESS]
+    <*/M>   cfg80211 - wireless configuration API                     [CFG80211]
+    < /*/M>   Generic IEEE 802.11 Networking Stack (mac80211)         [MAC80211]
+
+Device Drivers --->
+  [*] Network device support --->                                   [NETDEVICES]
+    [*] Wireless LAN --->  
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+cat > wpa_supplicant/.config << "EOF"
+CONFIG_BACKEND=file
+CONFIG_CTRL_IFACE=y
+CONFIG_DEBUG_FILE=y
+CONFIG_DEBUG_SYSLOG=y
+CONFIG_DEBUG_SYSLOG_FACILITY=LOG_DAEMON
+CONFIG_DRIVER_NL80211=y
+CONFIG_DRIVER_WEXT=y
+CONFIG_DRIVER_WIRED=y
+CONFIG_EAP_GTC=y
+CONFIG_EAP_LEAP=y
+CONFIG_EAP_MD5=y
+CONFIG_EAP_MSCHAPV2=y
+CONFIG_EAP_OTP=y
+CONFIG_EAP_PEAP=y
+CONFIG_EAP_TLS=y
+CONFIG_EAP_TTLS=y
+CONFIG_IEEE8021X_EAPOL=y
+CONFIG_IPV6=y
+CONFIG_LIBNL32=y
+CONFIG_PEERKEY=y
+CONFIG_PKCS12=y
+CONFIG_READLINE=y
+CONFIG_SMARTCARD=y
+CONFIG_WPS=y
+CFLAGS += -I/usr/include/libnl3
+CONFIG_CTRL_IFACE_DBUS=y
+CONFIG_CTRL_IFACE_DBUS_NEW=y
+CONFIG_CTRL_IFACE_DBUS_INTRO=y
+EOF
+
+cd wpa_supplicant &&
+make BINDIR=/usr/sbin LIBDIR=/usr/lib
+
+install -v -m755 wpa_{cli,passphrase,supplicant} /usr/sbin/ &&
+install -v -m644 doc/docbook/wpa_supplicant.conf.5 /usr/share/man/man5/ &&
+install -v -m644 doc/docbook/wpa_{cli,passphrase,supplicant}.8 /usr/share/man/man8/
+
+install -v -m644 systemd/*.service /usr/lib/systemd/system/
+
+install -v -m644 dbus/fi.w1.wpa_supplicant1.service \
+                 /usr/share/dbus-1/system-services/ &&
+install -v -d -m755 /etc/dbus-1/system.d &&
+install -v -m644 dbus/dbus-wpa_supplicant.conf \
+                 /etc/dbus-1/system.d/wpa_supplicant.conf
+
+
+                 install -v -dm755 /etc/wpa_supplicant &&
+wpa_passphrase SSID | sed '/^\t#/d' > /etc/wpa_supplicant/wpa_supplicant-wifi0.conf
+```
+
+
+### wireless-tools
+Depends on: 
+
+kconfig
+```sh
+[*] Networking support --->                                                [NET]
+  [*] Wireless --->                                                   [WIRELESS]
+    <*/M> cfg80211 - wireless configuration API                       [CFG80211]
+    [*]     cfg80211 wireless extensions compatibility           [CFG80211_WEXT]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf wireless_tools.29.tar.gz
+cd wireless_tools.29
+
+patch -Np1 -i /packages/wireless_tools-29-fix_iwlist_scanning-1.patch
+
+make
+make PREFIX=/usr INSTALL_MAN=/usr/share/man install
+```
+
+
+### iw
+Depends on: libnl 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf iw-6.17.tar.xz
+cd iw-6.17
+
+sed -i "/INSTALL.*gz/s/.gz//" Makefile &&
+make
+
+make install
+```
+
+### hdparm
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf hdparm-9.65.tar.gz
+cd hdparm-9.65
+
+make
+make binprefix=/usr install
+
+```
+
+### parted
+Depends on: lvm2, dosfstools, texlive (ti-unx)
+kconfig
+```sh
+Device Drivers --->
+  SCSI device support --->
+    [*] SCSI low-level drivers --->                              [SCSI_LOWLEVEL]
+      <M> SCSI debugging host and device simulator                  [SCSI_DEBUG]
+```
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf parted-3.6.tar.xz
+cd parted-3.6
+
+sed -i 's/do_version ()/do_version (PedDevice** dev, PedDisk** diskp)/' parted/parted.c
+
+./configure --prefix=/usr --disable-static &&
+make &&
+
+make -C doc html                                       &&
+makeinfo --html      -o doc/html       doc/parted.texi &&
+makeinfo --plaintext -o doc/parted.txt doc/parted.texi
+
+make install &&
+install -v -m755 -d /usr/share/doc/parted-3.6/html &&
+install -v -m644    doc/html/* \
+                    /usr/share/doc/parted-3.6/html &&
+install -v -m644    doc/{FAT,API,parted.{txt,html}} \
+                    /usr/share/doc/parted-3.6
+
+
+```
+
+### exfatprogs
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf exfatprogs-1.3.2.tar.gz
+cd exfatprogs
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+### tmux
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf tmux-3.6a.tar.gz
+cd tmux-3.6a
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+### json-c-0.18.tar.gz
+Depends on: cmake
+```sh
+#prep sourcee 
+cd /packages
+tar -xf json-c-0.18.tar.gz
+cd json-c-0.18
+
+sed -i 's/VERSION 2.8/VERSION 4.0/' apps/CMakeLists.txt  &&
+sed -i 's/VERSION 3.9/VERSION 4.0/' tests/CMakeLists.txt
+
+mkdir -vp build &&
+cd    build &&
+
+cmake -D CMAKE_INSTALL_PREFIX=/usr \
+      -D CMAKE_BUILD_TYPE=Release  \
+      -D BUILD_STATIC_LIBS=OFF     \
+      -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+      .. &&
+make
+```
+
+### cryptsetup
+Depends on: Json-c, lvm2, pop2
+
+kconfig
+```sh
+Device Drivers --->
+  [*] Multiple devices driver support (RAID and LVM) --->                   [MD]
+    <*/M> Device mapper support                                     [BLK_DEV_DM]
+    <*/M>   Crypt target support                                      [DM_CRYPT]
+
+-*- Cryptographic API --->                                              [CRYPTO]
+  Block ciphers --->
+    <*/M> AES (Advanced Encryption Standard)                        [CRYPTO_AES]
+    # For tests:
+    <*/M> Twofish                                               [CRYPTO_TWOFISH]
+  Length-preserving ciphers and modes --->
+    <*/M> XTS (XOR Encrypt XOR with ciphertext stealing)            [CRYPTO_XTS]
+  Hashes, digests, and MACs --->
+    <*/M> SHA-224 and SHA-256                                    [CRYPTO_SHA256]
+  Userspace interface --->
+    <*/M> Symmetric key cipher algorithms             [CRYPTO_USER_API_SKCIPHER]
+```
+
+
+```sh
+#prep sourcee 
+cd /packages
+tar -xf cryptsetup-2.8.4.tar.xz
+cd cryptsetup-2.8.4
+
+./configure --prefix=/usr       \
+            --disable-ssh-token \
+            --disable-asciidoc  &&
+make
+
+make install
+```
+
+###  iperf
+Depends on: cjson
+```sh
+#prep sourcee 
+cd /packages
+tar -xf iperf-3.20.tar.gz
+cd iperf-3.20
+
+./configure --prefix=/usr
+make 
+
+make release
+
+```
+
+### pygobject
+Depends on: python, meson, ninja, glib
+```sh
+#prep sourcee 
+cd /packages
+tar -xf pygobject-3.54.5.tar.gz
+cd pygobject-3.54.5
+mkdir build &&
+cd    build &&
+
+meson setup --prefix=/usr --buildtype=release .. &&
+ninja
+
+ninja install
+```
+
+### lua
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf lua-5.4.8.tar.gz
+cd lua-5.4.8
+
+cat > lua.pc << "EOF"
+V=5.4
+R=5.4.8
+
+prefix=/usr
+INSTALL_BIN=${prefix}/bin
+INSTALL_INC=${prefix}/include
+INSTALL_LIB=${prefix}/lib
+INSTALL_MAN=${prefix}/share/man/man1
+INSTALL_LMOD=${prefix}/share/lua/${V}
+INSTALL_CMOD=${prefix}/lib/lua/${V}
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: Lua
+Description: An Extensible Extension Language
+Version: ${R}
+Requires:
+Libs: -L${libdir} -llua -lm -ldl
+Cflags: -I${includedir}
+EOF
+
+patch -Np1 -i /packages/lua-5.4.8-shared_library-1.patch &&
+make linux
+
+make INSTALL_TOP=/usr                \
+     INSTALL_DATA="cp -d"            \
+     INSTALL_MAN=/usr/share/man/man1 \
+     TO_LIB="liblua.so liblua.so.5.4 liblua.so.5.4.8" \
+     install &&
+
+mkdir -pv                      /usr/share/doc/lua-5.4.8 &&
+cp -v doc/*.{html,css,gif,png} /usr/share/doc/lua-5.4.8 &&
+
+install -v -m644 -D lua.pc /usr/lib/pkgconfig/lua.pc
+```
+
+### libssh2
+Depends on: cmake, libgcrypt/openssl, openssh
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libssh2-1.11.1.tar.gz
+cd libssh2-1.11.1
+
+./configure --prefix=/usr          \
+            --disable-docker-tests 
+make
+
+make install
+```
+
+### libpcap
+Depends on: libnl, libusb, (optionaly BlueZ)
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libpcap-1.10.6.tar.gz
+cd libpcap-1.10.6
+
+./configure --prefix=/usr &&
+make
+make install
+```
+
+### liblinear
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf liblinear-250.tar.gz
+cd liblinear-250
+
+make lib
+
+install -vm644 linear.h /usr/include   &&
+install -vm755 liblinear.so.6 /usr/lib &&
+ln -sfv liblinear.so.6 /usr/lib/liblinear.so
+```
+
+
+
+### pyproject hooks
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf pyproject_hooks-1.2.0.tar.gz
+cd pyproject_hooks-1.2.0
+
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+pip3 install --no-index --find-links dist --no-user pyproject_hooks
+
+python3 -m venv --system-site-packages testenv &&
+source testenv/bin/activate                    &&
+pip3 install testpath                          &&
+python3 -m pytest
+deactivate
+```
+
+### build
+Depends on: pyproject_hooks
+```sh
+#prep sourcee 
+cd /packages
+tar -xf build-1.4.0.tar.gz
+cd build-1.4.0
+
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+
+pip3 install --no-index --find-links dist --no-user build
+
+python3 -m venv --system-site-packages testenv &&
+source testenv/bin/activate                    &&
+pip3 install --group test                      &&
+python3 -m pytest
+deactivate
+```
+
+### libdnet-1.18.2
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libdnet-1.18.2.tar.gz
+cd libdnet-libdnet-1.18.2
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+### libnet
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf libnet-1.3.tar.gz
+cd libnet-1.3
+
+./configure --prefix=/usr
+make 
+
+make install
+
+```
+
+### nmap
+Depends on: build, libdnet, libnet
+```sh
+#prep sourcee 
+cd /packages
+tar -xf nmap-7.99.tar.bz2
+cd nmap-7.99
+
+./configure --prefix=/usr
+make 
+
+make install
+
+```
+
+### traceroute
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf traceroute-2.1.6.tar.gz
+cd traceroute-2.1.6
+
+make
+make prefix=/usr install                                 &&
+ln -sv -f traceroute /usr/bin/traceroute6                &&
+ln -sv -f traceroute.8 /usr/share/man/man8/traceroute6.8 &&
+rm -fv /usr/share/man/man1/traceroute.1
+```
+
+
+### extundelete
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf extundelete-0.2.4.tar.bz2
+cd extundelete-0.2.4
+
+sed -i 's/inode\.i_dir_acl/inode.i_file_acl/' src/insertionops.cc
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+### foremost
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf foremost-1.5.5.tar.gz
+cd foremost-1.5.5
+
+sed -i 's/RAW_FLAGS = -Wall -O2/RAW_FLAGS = -Wall -O2 -fcommon/' Makefile
+make
+make BIN=/usr/bin MAN=/usr/share/man/man8 CONF=/etc install
+```
+
+
+
+### tcpdump
+Depends on: libcap, dbus, libnl  crypto
+```sh
+#prep sourcee 
+cd /packages
+tar -xf tcpdump-4.99.6.tar.xz
+cd tcpdump-4.99.6
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+
+### partclone
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 0.3.47.tar.gz 
+cd partclone-0.3.47/
+
+sh autogen
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+
+### safecopy
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf afecopy-1.7.tar.gz
+cd afecopy-1.7
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+
+### pigz
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf pigz-2.8.tar.gz
+cd pigz-2.8
+
+make
+cp -apvr pigz /usr/bin
+cp -apvr unpigz /usr/bin
+```
+
+
+### pbzip2-1.1.13
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf pbzip2-1.1.13.tar.gz
+cd pbzip2-1.1.13
+
+make
+cp -apvr pbzip2 /usr/bin/
+```
+
+
+### fsarchiver
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf fsarchiver-0.8.9.tar.gz
+cd fsarchiver-0.8.9
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+
+### sleuthkit
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf sleuthkit-4.14.0.tar.gz
+cd sleuthkit-4.14.0
+
+sed -i 's/typedef unsigned.*bool;//' tsk/base/crc.h
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+### blocksync
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v1.0.7.tar.gz 
+cd blocksync-fast-1.0.7/
+
+./configure --prefix=/usr
+make 
+
+make install
+```
+
+
+### Qemu
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v10.2.2.tar.gz 
+cd qemu-10.2.2
+
+./configure --prefix=/usr
+make 
+
+make qemu-img
+make qemu-nbd
+
+install -vm755 build/qemu-img /usr/bin/
+install -vm755 build/qemu-nbd /usr/bin/
+```
+
+### Go
+Depends on: wget
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### rclone
+Depends on: go
+```sh
+#prep sourcee 
+cd /packages
+tar -xf v1.73.3.tar.gz
+cd rclone-1.73.3
+
+make
+
+cp -apvr rclone /usr/bin/
+
+```
+
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf 
+cd 
+
+```
+
+### Linux
+Through out here we showed some kconfig sections. You should apply those to the kernel. (grub for EFI is bellow this)
+
+If you want to you can run make menuconfig to configure the kernel to your liking 
+```sh
+#prep sources 
+cd /packages
+tar -xf linux-6.19.tar.xz
+cd linux-6.19
+
+# We need to set LLVM=1 to tell the kernel where using clang
+export LLVM=1
+
+make mrproper
+make defconfig
+
+# You can either run the bellow command to make the changes layed
+# out in the kconfig section by digging through menues or use the
+# bellow block inclosed int #########, etc. Even if you use the 
+# scripts/config it may still be usefull to run make menuconfig 
+# after if you have other things you want to make sure are enabled.
+# make menuconfig
+##################################################3
+# EFI
+scripts/config --enable EFI
+scripts/config --enable EFI_STUB
+
+# Block layer
+scripts/config --enable BLOCK
+scripts/config --enable PARTITION_ADVANCED
+scripts/config --enable EFI_PARTITION
+
+# Block devices
+scripts/config --enable BLK_DEV
+scripts/config --module BLK_DEV_RAM
+
+# MD/LVM
+scripts/config --enable MD
+scripts/config --module BLK_DEV_DM
+scripts/config --module DM_CRYPT
+scripts/config --module DM_SNAPSHOT
+scripts/config --module DM_THIN_PROVISIONING
+scripts/config --module DM_CACHE
+scripts/config --module DM_MIRROR
+scripts/config --module DM_ZERO
+scripts/config --module DM_DELAY
+
+# FUSE
+scripts/config --module FUSE_FS
+scripts/config --module CUSE
+
+# Filesystems
+scripts/config --enable EXT2_FS
+scripts/config --enable EXT3_FS
+scripts/config --enable EXT4_FS
+scripts/config --enable BTRFS_FS
+scripts/config --module EXFAT_FS
+scripts/config --module NTFS3_FS
+
+# FAT/EFI
+scripts/config --module VFAT_FS
+scripts/config --enable EFIVAR_FS
+
+# NLS
+scripts/config --enable NLS
+scripts/config --module NLS_CODEPAGE_437
+scripts/config --module NLS_ISO8859_1
+
+# Debugging
+scripts/config --enable MAGIC_SYSRQ
+
+# USB support (for usbutils, libusb)
+scripts/config --enable USB_SUPPORT
+scripts/config --enable USB
+scripts/config --enable USB_PCI
+scripts/config --module USB_XHCI_HCD
+scripts/config --module USB_EHCI_HCD
+scripts/config --module USB_OHCI_HCD
+
+# Hardware monitoring (for lm-sensors)
+scripts/config --enable ACPI
+scripts/config --module ACPI_BATTERY
+scripts/config --module ACPI_THERMAL
+scripts/config --module HWMON
+scripts/config --module SENSORS_K8TEMP
+scripts/config --module SENSORS_K10TEMP
+scripts/config --module SENSORS_FAM15H_POWER
+scripts/config --module SENSORS_CORETEMP
+
+# NVMe (for lm-sensors nvme hwmon)
+scripts/config --module BLK_DEV_NVME
+scripts/config --enable NVME_HWMON
+
+# Software RAID (for mdadm)
+scripts/config --module BLK_DEV_MD
+scripts/config --enable MD_AUTODETECT
+scripts/config --module MD_RAID0
+scripts/config --module MD_RAID1
+scripts/config --module MD_RAID10
+scripts/config --module MD_RAID456
+
+# Wireless (for iw, wireless-tools, wpa_supplicant)
+scripts/config --enable WIRELESS
+scripts/config --module CFG80211
+scripts/config --enable CFG80211_WEXT
+scripts/config --module MAC80211
+
+# Networking namespaces (for libnl)
+scripts/config --enable NAMESPACES
+scripts/config --enable USER_NS
+scripts/config --enable NET_NS
+scripts/config --enable NET
+scripts/config --enable INET
+scripts/config --enable IP_ADVANCED_ROUTER
+scripts/config --enable IP_MULTIPLE_TABLES
+scripts/config --module NET_IPIP
+scripts/config --module NET_IPGRE_DEMUX
+scripts/config --module NET_IPGRE
+scripts/config --module NET_IPVTI
+scripts/config --enable IPV6
+scripts/config --module IPV6_SIT
+scripts/config --module IPV6_TUNNEL
+scripts/config --enable IPV6_MULTIPLE_TABLES
+scripts/config --enable NETFILTER
+scripts/config --module NF_TABLES
+scripts/config --enable NF_TABLES_NETDEV
+scripts/config --module NF_DUP_NETDEV
+scripts/config --module NFT_FWD_NETDEV
+scripts/config --module BRIDGE
+scripts/config --module VLAN_8021Q
+scripts/config --enable NET_L3_MASTER_DEV
+scripts/config --enable NETDEVICES
+scripts/config --enable NET_CORE
+scripts/config --module BONDING
+scripts/config --module DUMMY
+scripts/config --module IFB
+scripts/config --module MACVLAN
+scripts/config --module MACVTAP
+scripts/config --module IPVLAN
+scripts/config --module VXLAN
+scripts/config --module MACSEC
+scripts/config --module VETH
+scripts/config --module NET_VRF
+
+# Crypto (for cryptsetup)
+scripts/config --module CRYPTO_AES
+scripts/config --module CRYPTO_TWOFISH
+scripts/config --module CRYPTO_XTS
+scripts/config --module CRYPTO_SHA256
+scripts/config --module CRYPTO_USER_API_SKCIPHER
+
+# XFS (for xfsprogs)
+scripts/config --module XFS_FS
+
+# Btrfs ACL
+scripts/config --enable BTRFS_FS_POSIX_ACL
+
+# SCSI debug (for parted testing)
+scripts/config --module SCSI_DEBUG
+
+# Local version string
+scripts/config --set-str LOCALVERSION "-dkrescue-x86_64"
+#####################################################
+
+# This will resolve all new config options with their default values
+make olddefconfig
+make
+make headers
+make headers_install 
+
+make modules_install
+
+cp ./.config /boot/Config-6.19-dkrescue-12.3
+
+cp arch/x86_64/boot/bzImage /boot/vmlinuz-6.19-dkrescue-12.3
+
+cp System.map /boot/System.map-6.19-dkrescue-12.3
+
+mkdir -vp /usr/share/doc/linux-6.19
+cp -r Documentation/* /usr/share/doc/linux-6.19
+```
+
+### Linux-Firmware 
+Depends on: 
+```sh
+#prep sourcee 
+cd /packages
+tar -xf linux-firmware-20260110.tar.xz
+cd linux-firmware-20260110
+
+make install
+```
+
+### Cleanup
+
+# Delete any libarchive tools
+find /usr/lib /usr/libexec -name \*.la -delete
+
+rm -rf /tmp/{*,.*}
+
+rm /a.out 
+rm /hello.c*
+
+##################################
+EXIT THE CHROOT!
+##################################
+There are two options depending on what you want to do. You could mount a drive and copy 
+everything over. Then you would bind mount the needed /dev, /dev/pts, /sys, /run, /proc
+and then install your boot loader. -- I recommned using part-UUID if you're using GPT as your
+partition format. (MBR doesn't support it.)
+
+
+Depedning on if you want to package all the deps or not will determine the size of your 
+disk image. 
+
+
+# Create fstab
+
+# if you have a swap partition make sure to add it
+`/dev/<yyy>`     swap           swap     pri=1               0     0
+
+```sh
+cat > $ROOTFS/etc/fstab << "EOF"
+# Begin /etc/fstab
+
+# file system  mount-point    type     options             dump  fsck
+#                                                                order
+
+/dev/sda    /                 ext4    defaults            1     1
+proc           /proc          proc     nosuid,noexec,nodev 0     0
+sysfs          /sys           sysfs    nosuid,noexec,nodev 0     0
+devpts         /dev/pts       devpts   gid=5,mode=620      0     0
+tmpfs          /run           tmpfs    defaults            0     0
+devtmpfs       /dev           devtmpfs mode=0755,nosuid    0     0
+tmpfs          /dev/shm       tmpfs    nosuid,nodev        0     0
+cgroup2        /sys/fs/cgroup cgroup2  nosuid,noexec,nodev 0     0
+
+# End /etc/fstab
+EOF
+```
+
+## Assembling the Disk Image
+Here I'm going to install it to a disk image. Then I'm going to use extlinux for the inital boot 
+and install grub to the disk.img once booted inside. 
+
+```bash
+cd $MLFS
+
+# Check size. (With compiled packages I was roughly 27Gb) 
+# After running rm -rf $MLFS/rootfs/packages it was 4.4G
+du -h rootfs
+
+# Create a 10GB image to give room to play around (Or the size needed
+# based on keeping the source code.)
+dd if=/dev/zero of=disk.img bs=1M count=10240
+sudo mkfs.ext4 disk.img
+
+mkdir -pv mntimg
+sudo mount disk.img mntimg
+
+# Unbind mount
+sudo umount  $ROOTFS/dev/pts
+sudo umount  $ROOTFS/dev
+sudo umount  $ROOTFS/sys
+sudo umount  $ROOTFS/proc
+sudo umount  $ROOTFS/run
+sudo rsync -av --delete $ROOTFS/ mntimg/
+
+# For now were going to use extlinux
+sudo mkdir -vp mntimg/boot/extlinux
+
+# Copy Syslinux modules - Arch Linux
+sudo cp -vr /usr/lib/syslinux/bios/*.c32 mntimg/boot/extlinux/
+
+# Copy Syslinux modules - Slackware
+sudo cp -vr /usr/share/syslinux/*.c32 mntimg/boot/extlinux/
+
+# If unsure, find them
+find / -name "*.c32" 2>/dev/null
+
+cat > extlinux.conf << 'EOF'
+DEFAULT linux
+LABEL linux
+   KERNEL /boot/bzImage
+   APPEND root=/dev/sda rw init=/sbin/init console=ttyS0 net.ifnames=0 biosdevname=0
+   TEXT HELP
+       Boot the minimal playground kernel with your static rootfs.
+   ENDTEXT
+EOF
+
+sudo cp -apvr extlinux.conf mntimg/boot/extlinux/extlinux.conf
+
+sudo extlinux -i mntimg/boot/extlinux
+sync
+sudo umount mntimg
+```
+
+## Booting in QEMU
+```bash
+
+# Our old qemu command will not work. because of the -nographic
+sudo qemu-system-x86_64 -cpu host -enable-kvm -m 4G -drive file=disk.img,format=raw -nographic -serial mon:stdio
+
+# so we run qemu with a vga display to get tty1-6
+sudo qemu-system-x86_64 -cpu host -enable-kvm -m 4G -drive file=disk.img,format=raw -serial stdio
+```
+
+
+### Conclusion
+We now have a fully functional musl/clang based system with gcc as 
+a backup compiler.
+
+The next blog post well cover the basic of Dinit service files and 
+what I had to do to get the default ones working. 
+
+Then in the last blog post well convert installation to a hardrive/flash
+drive and make a disk.img. That way you'll have options.
+
+Sincerely, a concrete worker.   
+*May the peace and grace of our Lord be with you.*  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Assembling the Disk Image
+```bash
+cd $MLFS
+
+# Create a 10GB image to give room to play around
+dd if=/dev/zero of=disk.img bs=1M count=10240
+sudo mkfs.ext4 disk.img
+
+mkdir -pv mntimg
+sudo mount disk.img mntimg
+
+sudo rsync -av --delete $ROOTFS/ mntimg/
+sudo mkdir -vp mntimg/boot/extlinux
+
+# Copy Syslinux modules - Arch Linux
+sudo cp -vr /usr/lib/syslinux/bios/*.c32 mntimg/boot/extlinux/
+
+# Copy Syslinux modules - Slackware
+sudo cp -vr /usr/share/syslinux/*.c32 mntimg/boot/extlinux/
+
+# If unsure, find them
+find / -name "*.c32" 2>/dev/null
+
+cat > extlinux.conf << 'EOF'
+DEFAULT linux
+LABEL linux
+   KERNEL /boot/bzImage
+   APPEND root=/dev/sda rw init=/usr/sbin/init console=ttyS0
+   TEXT HELP
+       Boot the minimal playground kernel with your static rootfs.
+   ENDTEXT
+EOF
+
+sudo cp -apvr extlinux.conf mntimg/boot/extlinux/extlinux.conf
+
+sudo extlinux -i mntimg/boot/extlinux
+sync
+sudo umount mntimg
+```
+
+## Booting in QEMU
+```bash
+qemu-system-x86_64 -cpu host -enable-kvm -m 2G -drive file=disk.img,format=raw -nographic -serial mon:stdio
+bash
+source /root/.bashrc
+```

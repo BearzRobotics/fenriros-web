@@ -26,3 +26,11 @@ code { padding: .1em .35em; } pre { padding: .8rem 1rem; overflow-x: auto; borde
 .card h3 { margin-top: 0; color: var(--amber); }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
 footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 3rem; font-size: .9rem; }
+.meta, .date { color: var(--muted); font-size: .9rem; }
+.posts p { margin: .5rem 0; } .posts .date { display: inline-block; min-width: 9.5rem; }
+.subnav { display: flex; gap: 1rem; color: var(--muted); margin-top: .5rem; }
+.filters { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+input, select, button { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .7rem; font: inherit; }
+input[type=search] { flex: 1 1 18rem; } button { cursor: pointer; } button:hover { border-color: var(--amber-dim); }
+.facts th { width: 11rem; color: var(--muted); font-weight: 600; } details { margin: .6rem 0; } summary { cursor: pointer; color: var(--amber); }
+details ul { columns: 16rem; list-style: none; padding-left: 1rem; } .error { color: #e0795a; } .pager { display: flex; align-items: center; gap: .5rem; }

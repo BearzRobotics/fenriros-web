@@ -1,0 +1,8 @@
+<extend template="base.shtml">
+  <title id="title" :text="$page.title"></title>
+  <main id="content">
+    <h1 :text="$page.title"></h1>
+    <p class="meta"><span :text="$page.date.format('January 02, 2006')"></span> · <span :loop="$page.authors"><span :text="$loop.it"></span></span></p>
+    <div :html="$page.content()"></div>
+    <p class="meta"><a href="/blog/">Blog</a> · <a href="/blog/archive/">Archive</a></p>
+  </main>

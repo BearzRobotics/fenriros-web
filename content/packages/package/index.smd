@@ -1,0 +1,5 @@
+---
+.title = "Package",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "packages-detail.shtml",
+---

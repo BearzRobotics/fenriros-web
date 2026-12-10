@@ -1,0 +1,7 @@
+<extend template="base.shtml">
+  <title id="title" :text="$page.title"></title>
+  <main id="content">
+    <nav class="subnav"><a href="/packages/">Packages</a> <a href="/packages/contents/">Search files</a></nav>
+    <div id="app" data-view="detail"><noscript>The package browser needs JavaScript.</noscript></div>
+    <script src="/packages.js" defer></script>
+  </main>

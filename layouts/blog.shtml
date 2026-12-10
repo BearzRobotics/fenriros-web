@@ -1,0 +1,10 @@
+<extend template="base.shtml">
+  <title id="title" :text="$page.title"></title>
+  <main id="content">
+    <h1 :text="$page.title"></h1>
+    <div :html="$page.content()"></div>
+    <div class="posts" :loop="$page.subpages()">
+      <p><span class="date" :text="$loop.it.date.format('January 02, 2006')"></span>
+      <a href="$loop.it.link()" :text="$loop.it.title"></a></p>
+    </div>
+  </main>
