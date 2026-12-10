@@ -1,0 +1,7 @@
+---
+.title = "Packages",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "page.shtml",
+---
+
+The package browser is generated from the repository by dkpkgs and will appear here.

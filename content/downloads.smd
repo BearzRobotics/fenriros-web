@@ -1,0 +1,15 @@
+---
+.title = "Downloads",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "page.shtml",
+---
+
+FenrirOS is in **pre-release**. Images are built from a tagged tree; test them in a virtual machine or on a spare computer first.
+
+| Image | What it is |
+|---|---|
+| Base | A command-line live system with the installer. |
+| Desktop (dkde) | The live desktop and installer. |
+| Rescue | A small static rescue environment. |
+
+Download links and checksums will be listed here when the first public release is hosted. Until then the images are built from [dkbuild](https://github.com/BearzRobotics/dkbuild).

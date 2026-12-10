@@ -1,0 +1,18 @@
+---
+.title = "About",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "page.shtml",
+---
+
+FenrirOS is made by one maintainer, with help from the people who test it. The name is the maintainer's nickname, and the wolf is the mascot.
+
+## What it is
+
+- **Base:** musl libc, dinit for init, apk for packages, an LLVM-first toolchain.
+- **Userland:** util-core and util-unix, written in Zig, with GNU tools still available.
+- **Desktop:** dkde, a desktop written for FenrirOS.
+- **Security:** hardened builds, SELinux, firewalld.
+
+## Where to look
+
+- Source and recipes: [github.com/BearzRobotics](https://github.com/BearzRobotics)

@@ -1,0 +1,14 @@
+---
+.title = "FenrirOS",
+.date = .date("2026-12-09T00:00:00"),
+.layout = "home.shtml",
+---
+
+<div class="hero"><img src="/img/wolf.svg" alt="FenrirOS wolf"><div><h1>A small, careful Linux for people who build things.</h1><p class="lead">FenrirOS is an independent Linux distribution: musl, dinit, apk and a Zig userland, with SELinux, ZFS and a desktop of its own. It is in pre-release, built from source, and meant to be understood.</p><p><a class="button" href="/downloads/">Download</a><a class="button alt" href="/packages/">Browse packages</a></p></div></div>
+
+<div class="cards">
+<div class="card"><h3>Built from source</h3><p>Every package is built in a clean sandbox from a recipe, offline, and checked for reproducibility. The recipes are the documentation.</p></div>
+<div class="card"><h3>Small parts</h3><p>musl libc, dinit, apk, LLVM tools first. Rescue tools are static; the rest share their libraries.</p></div>
+<div class="card"><h3>Secure by default</h3><p>Hardened builds, SELinux, a firewall, and no services started or passwords set that you did not choose.</p></div>
+<div class="card"><h3>Yours to change</h3><p>Build your own kernel, ISO or repository from the same tree the project uses.</p></div>
+</div>
