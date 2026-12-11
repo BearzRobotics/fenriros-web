@@ -1,17 +1,17 @@
-/* FenrirOS site: warm harvest palette on a dark ground. */
-:root { --bg:#1a1410; --surface:#241c15; --line:#3a2d20; --text:#f1e6d0; --muted:#a89880; --amber:#d9a441; --amber-dim:#8a6420; }
+/* FenrirOS site: warm harvest palette: wheat-cream ground, brown text, amber and rust accents. */
+:root { --bg:#f6ead0; --surface:#fdf6e4; --line:#dcc596; --text:#3b2714; --muted:#6f5535; --amber:#e0a032; --amber-dim:#b07a1c; --link:#8f430c; }
 * { box-sizing: border-box; }
 html { background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, "Segoe UI", sans-serif; }
 body { margin: 0; }
-a { color: var(--amber); }
-a:hover { color: #f0c36b; }
+a { color: var(--link); }
+a:hover { color: #b5560f; }
 header, main, footer { max-width: 62rem; margin: 0 auto; padding: 1rem 1.25rem; }
 header { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 header .brand { display: flex; align-items: center; gap: .6rem; font-size: 1.4rem; font-weight: 700; color: var(--text); text-decoration: none; }
 header .brand img { width: 2.2rem; height: 2.2rem; }
 nav { display: flex; gap: 1.1rem; margin-left: auto; flex-wrap: wrap; }
 nav a { color: var(--muted); text-decoration: none; }
-nav a:hover, nav a[aria-current] { color: var(--amber); }
+nav a:hover, nav a[aria-current] { color: var(--link); }
 h1, h2, h3 { line-height: 1.25; }
 h1 { font-size: 2.2rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
 code, pre { font-family: ui-monospace, "DejaVu Sans Mono", monospace; background: var(--surface); border-radius: 4px; }
@@ -19,11 +19,11 @@ code { padding: .1em .35em; } pre { padding: .8rem 1rem; overflow-x: auto; borde
 .hero { display: flex; gap: 2rem; align-items: center; padding: 2.5rem 0; flex-wrap: wrap; }
 .hero img { width: 11rem; height: 11rem; }
 .hero p.lead { font-size: 1.25rem; color: var(--muted); max-width: 34rem; }
-.button { display: inline-block; background: var(--amber); color: var(--bg); padding: .55rem 1.1rem; border-radius: 6px; font-weight: 700; text-decoration: none; margin-right: .6rem; }
-.button.alt { background: none; color: var(--amber); border: 1px solid var(--amber-dim); }
+.button { display: inline-block; background: var(--amber); color: var(--text); padding: .55rem 1.1rem; border-radius: 6px; font-weight: 700; text-decoration: none; margin-right: .6rem; }
+.button.alt { background: none; color: var(--link); border: 1px solid var(--amber-dim); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; }
-.card h3 { margin-top: 0; color: var(--amber); }
+.card h3 { margin-top: 0; color: var(--link); }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
 footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 3rem; font-size: .9rem; }
 .meta, .date { color: var(--muted); font-size: .9rem; }
@@ -32,5 +32,5 @@ footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 3re
 .filters { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
 input, select, button { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .7rem; font: inherit; }
 input[type=search] { flex: 1 1 18rem; } button { cursor: pointer; } button:hover { border-color: var(--amber-dim); }
-.facts th { width: 11rem; color: var(--muted); font-weight: 600; } details { margin: .6rem 0; } summary { cursor: pointer; color: var(--amber); }
-details ul { columns: 16rem; list-style: none; padding-left: 1rem; } .error { color: #e0795a; } .pager { display: flex; align-items: center; gap: .5rem; }
+.facts th { width: 11rem; color: var(--muted); font-weight: 600; } details { margin: .6rem 0; } summary { cursor: pointer; color: var(--link); }
+details ul { columns: 16rem; list-style: none; padding-left: 1rem; } .error { color: #a52c14; } .pager { display: flex; align-items: center; gap: .5rem; }
