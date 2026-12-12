@@ -1,0 +1,35 @@
+<!-- Written by tools/sync-docs.sh: change the side panel there. -->
+<extend template="base.shtml">
+  <title id="title" :text="$page.title"></title>
+  <!-- zine keeps base.shtml's <main>, not this one's attributes: the grid is the div -->
+  <main id="content">
+  <div class="docs">
+    <aside aria-label="Documentation pages">
+      <h4>Start</h4>
+      <a href="/docs/" aria-current="$page.link().eql('/docs/').then('page', 'false')">Overview</a>
+      <a href="/docs/documentation/" aria-current="$page.link().eql('/docs/documentation/').then('page', 'false')">Reading the manuals</a>
+      <h4>Installing</h4>
+      <a href="/docs/installing/" aria-current="$page.link().eql('/docs/installing/').then('page', 'false')">Installing</a>
+      <a href="/docs/dual-boot/" aria-current="$page.link().eql('/docs/dual-boot/').then('page', 'false')">Dual boot</a>
+      <a href="/docs/manual-install/" aria-current="$page.link().eql('/docs/manual-install/').then('page', 'false')">Manual install</a>
+      <a href="/docs/filesystems/" aria-current="$page.link().eql('/docs/filesystems/').then('page', 'false')">File systems</a>
+      <a href="/docs/boot-loader/" aria-current="$page.link().eql('/docs/boot-loader/').then('page', 'false')">Boot loaders</a>
+      <a href="/docs/repository-iso/" aria-current="$page.link().eql('/docs/repository-iso/').then('page', 'false')">Repository ISO</a>
+      <a href="/docs/wsl2/" aria-current="$page.link().eql('/docs/wsl2/').then('page', 'false')">WSL2</a>
+      <h4>Using the system</h4>
+      <a href="/docs/shells/" aria-current="$page.link().eql('/docs/shells/').then('page', 'false')">Shells</a>
+      <a href="/docs/updating/" aria-current="$page.link().eql('/docs/updating/').then('page', 'false')">Software</a>
+      <a href="/docs/flatpak/" aria-current="$page.link().eql('/docs/flatpak/').then('page', 'false')">Flatpak</a>
+      <a href="/docs/console/" aria-current="$page.link().eql('/docs/console/').then('page', 'false')">Consoles</a>
+      <a href="/docs/kernels/" aria-current="$page.link().eql('/docs/kernels/').then('page', 'false')">Kernels</a>
+      <a href="/docs/tools/" aria-current="$page.link().eql('/docs/tools/').then('page', 'false')">System tools</a>
+      <h4>Repair and internals</h4>
+      <a href="/docs/recovery/" aria-current="$page.link().eql('/docs/recovery/').then('page', 'false')">Recovery</a>
+      <a href="/docs/initramfs/" aria-current="$page.link().eql('/docs/initramfs/').then('page', 'false')">Initramfs</a>
+      <a href="/docs/selinux/" aria-current="$page.link().eql('/docs/selinux/').then('page', 'false')">SELinux</a>
+      <a href="/docs/hardening/" aria-current="$page.link().eql('/docs/hardening/').then('page', 'false')">Security</a>
+      <a href="/docs/dkbuild/" aria-current="$page.link().eql('/docs/dkbuild/').then('page', 'false')">How it is built</a>
+    </aside>
+    <article><h1 :text="$page.title"></h1><div :html="$page.content()"></div></article>
+  </div>
+  </main>
