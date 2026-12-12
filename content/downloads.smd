@@ -13,3 +13,14 @@ FenrirOS is in **pre-release**. Images are built from a tagged tree; test them i
 | Rescue | A small static rescue environment. |
 
 Download links and checksums will be listed here when the first public release is hosted. Until then the images are built from [dkbuild](https://github.com/BearzRobotics/dkbuild).
+
+# Windows Subsystem for Linux (WSL2)
+
+FenrirOS also comes as a root filesystem tarball that WSL2 imports directly, with no installer and no ISO:
+
+| File | What it is |
+|---|---|
+| `fenriros-wsl.tar.gz` | The base system, command line only, with `apk`, `sudo`, `vim`, networking tools and the manuals. |
+| `fenriros-wsl-dkde-devel.tar.gz` | The package set of the dkde-devel image (DKDE desktop, compilers, Firefox, Flatpak, development tools). |
+
+Import one with `wsl --import FenrirOS C:\WSL\FenrirOS .\fenriros-wsl.tar.gz --version 2`, then start it with `wsl -d FenrirOS`; the first start asks for a user name and password. WSL provides its own kernel and does not start `dinit`, so there is no boot loader, no login console and no services unless you start them. These tarballs are new: report what fails. Step by step, with checksum verification and what differs from the other images: [FenrirOS on WSL2](/docs/wsl2/).
