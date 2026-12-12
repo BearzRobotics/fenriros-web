@@ -15,4 +15,5 @@ FenrirOS is made by one maintainer, with help from the people who test it. The n
 
 # Where to look
 
+- How the system is meant to be built: [Design principles](/principles/)
 - Source and recipes: [github.com/BearzRobotics](https://github.com/BearzRobotics)

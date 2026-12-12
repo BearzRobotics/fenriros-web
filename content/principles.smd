@@ -1,0 +1,33 @@
+---
+.title = "Design principles",
+.date = .date("2026-12-11T00:00:00"),
+.layout = "page.shtml",
+---
+
+FenrirOS tries to be the middle ground. Many modern distributions have moved away from the Unix way of building a system and replaced it with large, tightly integrated environments that just work, until you want to know how, or want something different. Many of the purely Unix distributions keep the idea intact, but are hard to learn, and too often treat a newcomer's questions as a failing. We want the parts of both: a system that works on the first day, and that is still a set of small, understandable tools underneath.
+
+# Small tools, joined by text
+
+In 2014, Tom Hayden analysed a few gigabytes of chess games with Hadoop on a cluster of machines, and it took about 26 minutes. Adam Drake [answered with a pipeline of basic command-line tools](https://adamdrake.com/command-line-tools-can-be-235x-faster-than-your-hadoop-cluster) that did it in about 12 seconds on a laptop. A pipeline reads its data as a stream, every stage does one job, and you can see and test each stage on its own. That is the idea we protect: programs that do one thing, read text, write text, and can be put together by someone who did not write them.
+
+# The rules we hold ourselves to
+
+1. **A friendly layer sits on top of the tools, never instead of them.** The desktop, the installer and the system configuration tool write ordinary files and run ordinary commands. Anything done with a mouse can also be done from a terminal, scripted and read back.
+2. **Nothing needs the friendly layer.** A new user never has to open a terminal, and an expert is never stopped by a dialog. Both ways lead to the same files.
+3. **Plain text is the default.** Configuration, service definitions and the package recipes are text files, so `grep`, `diff` and version control keep working on them.
+4. **No hidden state.** If a setting matters, it is in a file you can find and read, not only in a database you can only reach through one program.
+5. **Nothing runs that you did not ask for.** Server packages are installed inert: no enabled services, no default passwords, no active sites or scheduled jobs.
+6. **The system teaches.** Error messages say what went wrong and what to try. The documentation of the core system is installed with it, so that when something breaks you can read how it works without a network: the `base-doc` package brings the Linux and POSIX manual pages, the manual pages of the tools that start, mount, log in, network, secure and repair the system, and the FenrirOS handbook. Asking how something works is the normal thing to do here.
+7. **Small, replaceable parts.** Packages are split by purpose (the program, its documentation, its development files), and where there is a choice of tool, the choice is yours. The GNU tools and the Zig tools can both be installed, and several shells are available.
+8. **Old ideas, adapted, never abandoned.** The Unix idea is small programs joined by a pipe, and it does not have to stop at plain text. `dksh` keeps the classic `|`, which behaves exactly as it always has, and adds a structured pipe, `|>`, for programs that pass typed data to each other. That is the same idea carried into the modern world, with the old way still working underneath. A script that uses only the classic pipe is not affected by the new one.
+
+# Where we depart from it
+
+We do not claim to be purists, and some departures are worth it.
+
+- **Large applications.** Web browsers and the application platforms built on them are the opposite of small tools. People need them, so they are part of the system.
+- **Layers of security.** PAM and SELinux add parts that interact. We keep their configuration in plain files and write down what each rule is for.
+
+When a new tool or a new feature is proposed, the questions to ask are the ones above. Is there a file behind it? Can it be done without the interface? Does it still pipe? If it departs from them, is the reason written down?
+
+If you find a place where FenrirOS breaks its own principles, that is a bug, and we want to hear about it.
