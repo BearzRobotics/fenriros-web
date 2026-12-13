@@ -20,6 +20,8 @@ FenrirOS is a rolling-release Linux distribution. Version numbers identify insta
 
 New installation media is published as needed to incorporate updated software, improve installation reliability, reduce post-installation updates, and support newer hardware.
 
+Every milestone is archived with its package repository and build cache: see [milestones](/docs/milestones/).
+
 # Windows Subsystem for Linux (WSL2)
 
 FenrirOS also comes as a root filesystem tarball that WSL2 imports directly, with no installer and no ISO:

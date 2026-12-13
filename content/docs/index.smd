@@ -25,6 +25,7 @@ These pages are about the system you run. On an installed system they are in `/u
 | [documentation.md](/docs/documentation/) | finding and reading manuals (`dkman -b`) |
 | [shells.md](/docs/shells/) | dksh, bash, dash, util-unix sh |
 | [updating.md](/docs/updating/) | apk: installing, updating |
+| [milestones.md](/docs/milestones/) | version numbers, and the archive of each milestone |
 | [flatpak.md](/docs/flatpak/) | applications from Flathub |
 | [console.md](/docs/console/) | text consoles |
 | [kernels.md](/docs/kernels/) | new kernels, and building your own |
