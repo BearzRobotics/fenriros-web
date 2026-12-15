@@ -4,7 +4,7 @@
 .layout = "page.shtml",
 ---
 
-FenrirOS is made by one maintainer, with help from the people who test it. The name is the maintainer's nickname, and the wolf is the mascot.
+FenrirOS is made by one maintainer, with AI help (see [how it is made](/contribute/)) and with help from the people who test it. The name is the maintainer's nickname, and the wolf is the mascot.
 
 # What it is
 
@@ -17,3 +17,4 @@ FenrirOS is made by one maintainer, with help from the people who test it. The n
 
 - How the system is meant to be built: [Design principles](/principles/)
 - Source and recipes: [github.com/BearzRobotics](https://github.com/BearzRobotics)
+- How it is made, how AI is used, and how to help: [Contribute](/contribute/)

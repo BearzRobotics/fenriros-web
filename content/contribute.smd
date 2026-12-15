@@ -1,0 +1,32 @@
+---
+.title = "Contribute, and how AI is used",
+.date = .date("2026-12-15T00:00:00"),
+.layout = "page.shtml",
+---
+
+*Draft wording. Not final.*
+
+# How FenrirOS is made
+
+FenrirOS has one maintainer. AI tools, mainly Claude, help write the software: the code, the package recipes and much of the documentation, under the maintainer's direction. The maintainer makes the
+decisions, runs the builds, makes the releases and answers people. Commits written with AI help say so in their history.
+
+This is stated plainly because you should know it before you trust the system, and because it is why help is needed: one person cannot test, review and keep up with this much software alone.
+
+# Contributors are welcome
+
+Testing, bug reports, recipes, documentation, translations, and packages you use every day. After the public beta the project will stop changing underneath contributors:
+
+- Interfaces stay stable, and a change to one is announced and explained.
+- A fix goes to the root cause with the smallest change that does it. Symptoms are not polished over.
+- Changes are small, explained and checked.
+
+# Issues, and AI
+
+- **A person opens an issue and a person answers it.** Using an AI to understand a problem or write a fix is welcome; bot-written reports and automated replies are not.
+- Pull requests written with AI help are welcome. You are responsible for what you submit: read it, run what can be run, and be able to explain it.
+- Each repository has an issue template. A diagnostic report tool is planned; it will only ever print on your own screen, redact names and addresses by default, and send nothing anywhere. What you paste is your choice.
+
+# Where
+
+Source and recipes: [github.com/BearzRobotics](https://github.com/BearzRobotics). The rules for people and agents are in each repository's `CONTRIBUTING.md` and `AGENTS.md`.
