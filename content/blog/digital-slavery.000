@@ -1,0 +1,110 @@
+---
+.title = "OS level age verification  -- Digital Slavery",
+.date = @date("2026-03-07T18:21:28"),
+.author = "Dakota James Owen Keeler",
+.layout = "post.shtml",
+.draft = true,
+---
+
+# OS level Age verification
+I know I'll probably get a lot of hate for linking to Lunduke, but haters are going to hate. Lunduke hasn't been my only source of this news but his videos 
+are a good coverage of the domain. 
+
+Democrats Introduce Bill to Require Age Verification on Linux, Windows
+https://www.youtube.com/watch?v=TNdOuhO5bEg
+
+California Law to Require Linux, Windows Implement Age Verification by Jan 1, 2027
+https://www.youtube.com/watch?v=Ie9-kgxKjIc
+
+MidnightBSD Responds to California's Age Verification Law by Excluding California
+https://www.youtube.com/watch?v=4qu5-tXVSGw
+
+Ubuntu Planning Mandatory Age Verification
+https://www.youtube.com/watch?v=ISQ8n4b5fw4
+
+Brazil Law: All OS's Have 13 Days to Add Age Verification
+https://www.youtube.com/watch?v=WlH2yS5IKg0
+
+Omarchy Linux Rejects "Retarded" California Age Verification Law
+https://www.youtube.com/watch?v=y14McrK3nBk
+
+These laws span the gambit from OS having a prompt to ask the users age to requring full on age verification at the OS level.
+
+As [System76](https://blog.system76.com/post/system76-on-age-verification) points out this pretty much means anyone under 18 nologer has access
+to computers anymore. This isn't good, for us a society in the long run. As were a socity 
+
+Lord Acton observed that power corrupts, and absolute power corrupts absolutely. These laws would hand over an unprecedented degree of control 
+over citizens' digital lives to the state. History gives us no shortage of examples of the powerful using systems of surveillance and 
+control for their own protection rather than ours. We need not look far — the exposure of Jeffrey Epstein's network revealed that many 
+of his associates were the very class of people who write, fund, and influence legislation. Whatever their stated intentions, we would 
+be building this infrastructure and then handing the keys to exactly the kind of people it was supposedly designed to constrain.
+
+If not today then soon if these laws go unchallenged, you'll be an easy target if you don't agree with the politics of the regime.
+And you can and will be persectued. -- Like the trucking protest in Canadia where they cut access to the bank accounts of the protesters.. This will be on stariods. 
+
+# Texas and ID for adult sites
+I'm going to be upfront. I supported Texa's law which required ID to access adult websites. I think we should minimize porn from children.
+However, these laws are not the same thing. The Texas law the eqvialant of a digital bouner to make sure that your of age. Its on the content provider
+and not at the foundation of our computer systems.
+
+These new ID laws would be like if the bouncer followed you home and reported everything you did back to club. 
+
+I would support legislatation that would restrict adult sites to certian domain extensions like .xxx or .porn, etc, and then
+like we do with cigirats limit where they can advertise. For an enforment mechinsim allow both criminal and civil suits. I think
+this is a more reasonable solution to protect children from adult content while still protecting the legal "right" of adults to 
+access this content. 
+
+Adult Websites & ID Requirements: Free Speech Coal. v. Paxton
+https://www.youtube.com/watch?v=IoQbJvek_Xs
+
+# Am I effected?
+While some states like California and Colorado have made carve outs for open source operating systems. -- Not all jurisdictions are doing this.
+Even for the ones that are, once everyone has been conditioned to consent to it, they'll move the goal post and include us anyway. -- With that
+being said yes, I am effected. -- Because I'm building and shipping iso images there is no theory that I'm not an operating system. 
+
+However, I and by extention FenrirOS will not comply with this over reach of state power.
+
+
+# Where does this lead?
+Whats next if these laws aren't fought? If we need our IDs to log on to a computer with an internet connection. It would creating a perfect record 
+of everything we ever do on a computer. The next step down the line would be when people update their ID/Driver License their assigned an IpV6 address
+and then you have to scan your ID to get your IP address. If you want more than one device you better pay for the optional feature of an extra IpV6 address.
+
+This [reddit post](https://www.reddit.com/r/linux/comments/1rnf8nd/the_new_california_law_basically_mandates_having/) poking fun of it might not be too far off from reality. 
+ls
+Age verification is not accessible, please install age-verif
+apt-get install age-verif
+Age verification is not accessible, please install age-verif
+
+
+
+# solution
+What we need is for parents to be parents. Every time you give you child a smartphone you give them access 24hrs/7days a week to porn and social media.
+Children don't need smartphones... If you do give them to them they shouldn't have mobile data avaliable in the plan for them. So that any internet access
+must be from another source like wifi. 
+
+Who in their right mind would think it's a good idea to give child free access to pain medications? At times it might be
+appropriate to give children pain medications, up to and including opiodes with the careful consideration of your health care provider.
+However, no parent in their right mind would think it's a good idea to leave these highly addictive drugs in the free purview 
+of the child for their use whenever they desired.  
+
+# The Gospel?
+From a religous perspective this raises quite a few issuees as well. 
+
+These frameworks will create the mechanism to track evey user online. What they do, buy, watch, with they're red or blue, and what they believe.
+With this data users can be shadow banned, their speech cut and silenced. -- Do we not remeber the Canadian truckers who some had their
+bank accounts forzen for wrong think. 
+
+St. Paul wrote many of his letters from a prision cell. Image if he were alive in this potential timeline? To be completely cut off from the 
+public square because his testimony of the risen Christ contradict the riegn of the state.
+
+# Conclusion
+Computers should enrich and make our lives easier, not harder. This is merely a continuation of the enshitifation of 
+all of our technology. -- The whole inspiration for this blog was to document me learning to setup a website and mail server, 
+because I factory reset my phone. If I wasn't signed into my gmail account I would of lost acess to most of my digital life.
+This scared me into taken action... Then these laws started coming out.
+
+These acts are a form of digital slavery. It is my belief that as Christians we must reject them.
+
+Sincerely, a concrete worker. 
+*May the peace and grace of our Lord be with you.*

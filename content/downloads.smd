@@ -14,6 +14,16 @@ FenrirOS is in **pre-release**. Images are built from a tagged tree; test them i
 
 Download links and checksums will be listed here when the first public release is hosted. Until then the images are built from [dkbuild](https://github.com/BearzRobotics/dkbuild).
 
+# Archive
+
+Old images are kept, so the project's past stays available. The listing is at [/archive/](https://fenriros.dev/archive/).
+
+| File | What it is | SHA-256 |
+|---|---|---|
+| [`dkrescue.iso`](https://fenriros.dev/archive/prototype/dkrescue.iso) | **The prototype.** The rescue image FenrirOS began with, built on 2026-11-01, kept exactly as it was, under its own name, from before the repository, installer and desktop images existed. 1.1 GB. For history, not for use. | `b3929359a8c9d9c9dd29f928dd756564a763dbada5dc3a1128a8b5c0c504ea72` |
+
+Check a download with `sha256sum -c dkrescue.iso.sha256` (the checksum file is beside the image). Images made from now on are named `FenrirOS-v<number>-<image>`; the number is 0 until there is a 1.0. Preserved older images keep the names they had.
+
 # Rolling release, and what the version numbers mean
 
 FenrirOS is a rolling-release Linux distribution. Version numbers identify installation media milestones. Existing installations receive continuous updates through the APK package manager and generally do not require reinstallation when new installation media becomes available.

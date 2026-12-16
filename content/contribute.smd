@@ -8,8 +8,8 @@
 
 # How FenrirOS is made
 
-FenrirOS has one maintainer. AI tools, mainly Claude, help write the software: the code, the package recipes and much of the documentation, under the maintainer's direction. The maintainer makes the
-decisions, runs the builds, makes the releases and answers people. Commits written with AI help say so in their history.
+I am the only maintainer of FenrirOS. AI tools, mainly Claude, help me write the software: the code, the package recipes and much of the documentation, under my direction. I make the
+decisions, run the builds, make the releases and answer people. Commits written with AI help say so in their history.
 
 This is stated plainly because you should know it before you trust the system, and because it is why help is needed: one person cannot test, review and keep up with this much software alone.
 

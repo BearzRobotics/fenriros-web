@@ -6,13 +6,13 @@
 
 *Draft wording. Not final.*
 
-Most of what runs on FenrirOS is other people's free software, packaged by us. But a growing part was written for this system, mostly in Zig, by its maintainer with AI help (see [how it is made](/contribute/)).
+Most of what runs on FenrirOS is other people's free software, packaged by me. But a growing part was written for this system, mostly in Zig, by me with AI help (see [how it is made](/contribute/)).
 Each project has its own repository at [github.com/BearzRobotics](https://github.com/BearzRobotics). Many are young: read each project's README for its state.
 
 # The system
 
 - **dkbuild**: the package builder. TOML recipes in, signed apk packages and a repository out, built in an unprivileged sandbox on musl and LLVM. Every package in the repository comes from it.
-- **dksh**: a classic interactive shell (pipelines, redirection, job control, tab completion) with a scripting language that reads like C instead of `sh`. Not POSIX, so it is never `/bin/sh`; it is an optional login shell, and our own tools are written in it.
+- **dksh**: a classic interactive shell (pipelines, redirection, job control, tab completion) with a scripting language that reads like C instead of `sh`. Not POSIX, so it is never `/bin/sh`; it is an optional login shell, and my own tools are written in it.
 - **dklilo**: a modern LILO, a small boot loader in pure Zig with LILO's simple configuration file. It boots Linux and Windows.
 - **dkinstaller**: the installer, a text interface that partitions, installs from the network or from a repository disc, and can upgrade an installed system.
 - **dksysconf**: system setup after packages change: rebuilding the caches programs read, creating accounts and directories, keeping the previous kernel, adding boot entries, repair.
