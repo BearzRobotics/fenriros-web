@@ -4,8 +4,6 @@
 .layout = "page.shtml",
 ---
 
-*Draft wording. Not final.*
-
 # How FenrirOS is made
 
 I am the only maintainer of FenrirOS. AI tools, mainly Claude, help me write the software: the code, the package recipes and much of the documentation, under my direction. I make the

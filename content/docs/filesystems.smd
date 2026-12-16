@@ -19,7 +19,7 @@ The installer makes the separate `/boot` (2 GiB) itself on a whole disk or in un
 # btrfs
 
 With "System snapshots" selected the installer makes the subvolumes `@`, `@home`, `@snapshots`, `@cache` and `@log`, so that the system can be rolled back
-without losing your files. There is no automatic snapshot tool yet.
+without losing your files. Nothing takes snapshots by itself: `snapper` is packaged (`apk add snapper`, timeline and cleanup for btrfs) but the installer does not configure it and its service is not enabled.
 
 ```sh
 btrfs filesystem usage /
@@ -34,7 +34,7 @@ XFS can grow (`xfs_growfs /`) but cannot shrink. GRUB cannot read the newest XFS
 
 # ZFS
 
-Needs the `zfs` and `zfs-initramfs` packages; the `dkde-devel` ISO carries them. The installer creates the pool `rpool` with the root dataset
+Needs the `zfs` and `zfs-initramfs` packages; every ISO carries them. The installer creates the pool `rpool` with the root dataset
 `rpool/ROOT/fenriros` and `/home` on its own dataset.
 
 ```sh
@@ -44,7 +44,12 @@ zfs snapshot rpool/ROOT/fenriros@before-upgrade
 zpool scrub rpool
 ```
 
-ZFS is built for exact kernel versions. While ZFS does not support a new kernel yet, a system with `zfs` installed stays on the older one.
+ZFS is built for an exact kernel: the modules package (`zfs-kmod` for `linux`, `zfs-kmod-lts` for `linux-lts`) depends on the kernel's version **and release** (for example `linux=7.3.8-r2`), and the repository ships the two together.
+Two consequences, with `zfs` installed:
+
+- While ZFS does not support a new kernel version yet, there are no modules for it, and `apk` keeps the older kernel (it will not upgrade `linux` to a version `zfs-kmod` does not match).
+- A rebuild of the *same* kernel version (7.3.8-r2 to -r3) needs the modules rebuilt too; until the matching `zfs-kmod` is in the repository, `apk upgrade` holds the kernel back. If a machine that uses ZFS for its root has the new modules missing, it cannot import its pool at boot. Upgrade the two together (`apk upgrade linux zfs-kmod`), and check `apk list -I 'zfs*'` and `uname -r` before rebooting.
+- A kernel you built yourself has no modules from us (kernels.md).
 
 # Encryption (LUKS)
 

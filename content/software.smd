@@ -4,8 +4,6 @@
 .layout = "page.shtml",
 ---
 
-*Draft wording. Not final.*
-
 Most of what runs on FenrirOS is other people's free software, packaged by me. But a growing part was written for this system, mostly in Zig, by me with AI help (see [how it is made](/contribute/)).
 Each project has its own repository at [github.com/BearzRobotics](https://github.com/BearzRobotics). Many are young: read each project's README for its state.
 

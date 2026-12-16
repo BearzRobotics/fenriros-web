@@ -8,11 +8,12 @@
 
 | ISO | What you get |
 |---|---|
-| `dkde` | the DKDE desktop |
-| `dkde-devel` | DKDE with compilers and development tools; the only one with ZFS |
-| `kde`, `lxqt`, `cosmic`, `hyprland` | that desktop |
+| `dkde` | the DKDE desktop, with a browser, mail, an office suite and a media player |
+| `dkde-devel` | DKDE with the development tools: clang, Zig, Rust, gcc, make, cmake, git, gdb, and qemu with the UEFI firmware for testing |
 | `base` | a console system |
-| `rescue` | repair and recovery tools |
+| `rescue` | repair, recovery and backup tools (disk imaging, wiping, file systems, encrypted volumes, borg, restic, clonezilla), on the DKDE desktop |
+
+Every ISO carries ZFS, so the installer can offer it (filesystems.md). Other desktops (KDE, LXQt, COSMIC, Hyprland, Lomiri) are not published yet.
 
 Write it to a USB stick (this erases the stick):
 
@@ -46,8 +47,8 @@ Your user can run `sudo`, and gets dksh as its shell (shells.md).
 
 # After the first boot
 
-- **SELinux** is permissive unless you chose otherwise (selinux.md). If you chose enforcing and something will not start or log in, boot the
-  "(SELinux permissive)" entry.
+- **SELinux:** the installer's screen defaults to enforcing (selinux.md); the live ISO itself runs permissive. If something will not start or log in, boot the
+  "(SELinux permissive)" entry of the dklilo menu.
 - **Packages:** no repository is set up yet (updating.md).
 - **Documentation:** `dkman -b` (documentation.md).
 

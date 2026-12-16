@@ -30,6 +30,8 @@ These pages are about the system you run. On an installed system they are in `/u
 | [console.md](/docs/console/) | text consoles |
 | [kernels.md](/docs/kernels/) | new kernels, and building your own |
 | [tools.md](/docs/tools/) | the GNU tools or the Zig tools |
+| [alternatives.md](/docs/alternatives/) | choosing between tools with the same name: `go`, the plain `gcc` names |
+| [reporting.md](/docs/reporting/) | reporting a problem with `dkreport`, which keeps your names and addresses out |
 
 # Repair, security and internals
 
