@@ -12,11 +12,11 @@ Each project has its own repository at [github.com/BearzRobotics](https://github
 # The system
 
 - **dkbuild**: the package builder. TOML recipes in, signed apk packages and a repository out, built in an unprivileged sandbox on musl and LLVM. Every package in the repository comes from it.
-- **dksh**: a classic interactive shell (pipelines, redirection, job control, tab completion) with a scripting language that reads like C instead of `sh`. Not POSIX, so it is never `/bin/sh`; it is an optional login shell, and my own tools are written in it.
+- **dksh**: a classic interactive shell (pipelines, redirection, job control, tab completion) with a scripting language whose syntax is inspired by C and Zig instead of `sh`: declared variables, real types, braces, functions and classes, and errors that stop the script. Pipelines can carry structured data too: `ls |> where(.size > 1024) |> sortBy(.name)` passes records (CSV, JSON, TOML, YAML and XML are understood), not just text. Not POSIX, so it is never `/bin/sh`; it is an optional login shell, and my own tools are written in it.
 - **dklilo**: a modern LILO, a small boot loader in pure Zig with LILO's simple configuration file. It boots Linux and Windows.
 - **dkinstaller**: the installer, a text interface that partitions, installs from the network or from a repository disc, and can upgrade an installed system.
 - **dksysconf**: system setup after packages change: rebuilding the caches programs read, creating accounts and directories, keeping the previous kernel, adding boot entries, repair.
-- **dkman**: a manual page tool meant to replace `man(1)`. It reads compressed pages in process and renders both roff and Markdown.
+- **dkman**: a manual page tool meant to replace `man(1)`. It reads compressed pages in process and renders both roff and Markdown. `dkman -b` opens a text-interface browser with a search box that matches fuzzily, a list of pages and a live preview.
 - **dkfreeze**: reset on reboot. An OverlayFS layer over a read-only root, cleared at every boot; made for library and lab computers.
 
 # The desktop and the console
