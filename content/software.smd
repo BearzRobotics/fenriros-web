@@ -23,7 +23,7 @@ Each project has its own repository at [github.com/BearzRobotics](https://github
 
 - **dkde**: a small Wayland desktop shell with the layout of classic Windows (taskbar, start menu) and a matching set of applications, written in Zig. It has its own compositor, panel, greeter, file manager, editor and more.
 - **dkconsole**: a text console for Linux virtual terminals that replaces `agetty`. It draws a login prompt straight on the display (KMS/DRM, no X or Wayland) and reads the keyboard from evdev.
-- **dkterm**: the terminal engine shared by the terminal programs in the family (the dkde terminal and dkconsole).
+- **dkterm**: the terminal engine shared by the terminal programs in the family (the dkde terminal and dkconsole). Its core is [libghostty-vt](https://github.com/ghostty-org/ghostty), the terminal-emulation library of Ghostty, which does the escape-sequence parsing and keeps the screen state; dkterm adds the keyboard mapping, colour schemes and the glue around it.
 
 # Utilities
 
