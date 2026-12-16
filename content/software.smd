@@ -27,11 +27,21 @@ Each project has its own repository at [github.com/BearzRobotics](https://github
 
 # Utilities
 
-- **util-core**: core utilities in Zig (`ls`, `cat`, `cp`, `sort`, `date`, `find`, `sed` and others), as a library plus thin command-line wrappers.
-- **util-unix**: Unix and POSIX utilities in Zig, in the same shape: a library with thin commands.
-- **util-terminal**: terminal utilities and protocol implementations. Early.
+The command-line tools are written in Zig too. Each is a **library** with thin command-line wrappers on top, so other programs (the desktop, for one) can call the same code instead of running a command. Each can be built as one program per command or as one multicall program (`util-core ls`, or a link named after the command). The manual pages are Markdown, which dkman reads directly. Today the GNU tools remain the system's own: these are installed beside them (in `/opt`, with the multicall program in `/usr/bin`) and you choose to put them first on your `PATH`. Making them the system tools is planned for after a clean GNU build and real use.
 
-GNU tools remain available beside them: the Zig utilities are meant to become the default only after a clean build and real use.
+- **util-core**: about a hundred of the core utilities, most of what coreutils gives you and more:
+  - Files: `ls`, `dir`, `vdir`, `cp`, `mv`, `rm`, `ln`, `mkdir`, `rmdir`, `touch`, `install`, `dd`, `df`, `du`, `stat`, `shred`, `truncate`, `realpath`, `readlink`, `tree`.
+  - Text: `cat`, `head`, `tail`, `cut`, `paste`, `join`, `sort`, `uniq`, `tr`, `wc`, `fold`, `fmt`, `nl`, `od`, `tac`, `split`, `csplit`, `sed`, `grep`, `diff`, `cmp`, `comm`, `less`.
+  - Finding and running: `find`, `locate` and `updatedb`, `xargs`, `env`, `nice`, `nohup`, `timeout`, `time`, `sleep`, `test`.
+  - Checksums and encodings: `md5sum`, `sha1sum` up to `sha512sum`, `b2sum`, `cksum`, `base64`, `base32`, `basenc`.
+  - Other: `date`, `seq`, `shuf`, `expr`, `factor`, `printf`, `numfmt`, `tee`, `yes`.
+- **util-unix**: the Unix and POSIX commands for users, groups, permissions and terminals: `chmod`, `chown`, `chgrp`, `id`, `groups`, `who`, `pinky`, `tty`, `stty`, `uname`, `hostname`, `getent`, and the SELinux ones `chcon` and `runcon`. It also holds **`sh`**, a strict POSIX shell for scripts and interactive use, with line editing, history and job control. Each command has a compatibility record that says what was compared with the reference program and what was not.
+- **util-terminal**: tools for the terminal itself, built on util-core and still early. They draw pictures and play media in the terminal where it can, and fall back to characters where it cannot.
+  - Images: `icat`, `iinfo`, `igrep`, `iview`, `ithumb`, `iresize`, `iconvert`.
+  - Audio and video: `ainfo`, `awave`, `aview`, `aplay`, `agrep`, `athumb`, `aconvert`, `vinfo`, `vview`, `vplay`, `vthumb`, `vconvert`, `vgrep`.
+  - Documents: `pinfo`, `pgrep`, `pcat`, `pview` (a full-screen PDF viewer in the manner of MS-DOS Edit, with mouse and menus) and `pconvert`.
+  - Files and the rest: `fm` (a two-panel file manager), `clipboard` (copy and paste through the terminal, also over SSH), `hints`, `themes`, `fonts`, `unicode`, and `detect` and `test` for what your terminal supports.
+  - Output is text by default, with `--json` on the commands that report data. Some need ffmpeg, only for video and some audio and image formats.
 
 # Libraries
 
@@ -40,8 +50,7 @@ Pure-Zig libraries written for the above and usable on their own: **toml-zig** (
 # Services and extras
 
 - **dkpkgs**: turns an apk repository into the data for the [package browser](/packages/).
-- **dkscripture**: quotes from the Douay-Rheims Bible and the Catechisms, for the console.
-- **dksearch**: a self-hostable search engine with its own full-text index, working offline. Pre-release.
+- **dkscripture**: a quote from the Douay-Rheims Bible (in Latin too), the Catechism of the Council of Trent or the Catechism of the Catholic Church, for your shell at login. I am a Catholic and my faith matters to me, so this is here and I do not hide it. It is a tool you add yourself (a line in `~/.bashrc`): nothing is shown to anyone who does not ask for it, and FenrirOS is for everyone, whatever they believe. The Catechism of the Catholic Church is under copyright, so it is not included: `dkscripture fetch` downloads it to your own machine.
 
 # Why
 

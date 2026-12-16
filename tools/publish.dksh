@@ -1,0 +1,74 @@
+#!/usr/bin/dksh
+# Build the site with zine and, only if that succeeds, copy it to where it is served.
+#   tools/publish.dksh [--docs] [--dest DIR|HOST:DIR] [--dry-run] [--keep]
+#     --docs       run tools/sync-docs.sh first (content/docs/ from the handbook in ../dkbuild)
+#     --dest D     where the files go: a folder on this machine, or HOST:DIR for rsync over ssh (default: public/ of this
+#                  tree, which is what contrib/caddy/Caddyfile of dkbuild serves)
+#     --dry-run    build, then only list what the copy would change
+#     --keep       keep the scratch build folder
+# `zine release` writes into a scratch folder next to the tree (same disk), never into the served folder, so a failed build
+# leaves the live site as it was. rsync then makes the destination equal to the build: files that no longer exist are
+# removed there (--delete-after, so the site is never missing a file mid-copy). Nothing outside the destination is touched.
+cd "${sys.scriptDir()}/.."
+
+var docs = false
+var dest = "${cwd()}/public"
+var dry = false
+var keep = false
+var i = 0
+while (i < len(args)) {
+	const a = args[i]
+	if (a == "--docs") { docs = true }
+	else if (a == "--dry-run") { dry = true }
+	else if (a == "--keep") { keep = true }
+	else if (a == "--dest") {
+		if (i + 1 >= len(args)) { printErr("error: --dest needs a folder or HOST:DIR\n"); exit(2) }
+		i += 1
+		dest = args[i]
+	} else if (a == "-h" || a == "--help") {
+		for (l in text.split(file.read("${sys.scriptDir()}/publish.dksh"), "\n")[1..]) {
+			if (!text.startsWith(l, "#")) { break }
+			print("${text.slice(l, 2)}\n")
+		}
+		exit(0)
+	} else {
+		printErr("error: unknown option ${a}\n")
+		exit(2)
+	}
+	i += 1
+}
+if (status(which zine > /dev/null) != 0) { printErr("error: zine is not installed (not in PATH)\n"); exit(1) }
+if (status(which rsync > /dev/null) != 0) { printErr("error: rsync is not installed\n"); exit(1) }
+
+if (docs) {
+	print("== syncing the docs pages\n")
+	sh tools/sync-docs.sh
+}
+
+const scratch = $(mktemp -d "${cwd()}/.publish-XXXXXX")
+defer { if (!keep) { rm -rf "${scratch}" } }
+const out = "${scratch}/site"
+
+print("== zine release\n")
+const built = capture(zine release --output "${out}")
+if (built.status != 0 || !exists("${out}/index.html")) {
+	printErr("${built.out}\n${built.err}\n")
+	printErr("error: the build failed; nothing was copied and the live site is as it was\n")
+	exit(1)
+}
+const count = int($(find "${out}" -type f | wc -l))
+print("built ${count} files\n")
+
+# a destination on this machine must exist (a mistyped path would otherwise be made and served as an empty site)
+if (len(text.split(dest, ":")) == 1 && !isDir(dest)) {
+	printErr("error: ${dest} does not exist; make it first (mkdir -p) if it is right\n")
+	exit(1)
+}
+
+print("== copying to ${dest}${dry ? " (dry run)" : ""}\n")
+if (dry) {
+	rsync -a --delete-after --dry-run --itemize-changes "${out}/" "${dest}/"
+} else {
+	rsync -a --delete-after --itemize-changes "${out}/" "${dest}/"
+	print("published ${count} files to ${dest}\n")
+}
