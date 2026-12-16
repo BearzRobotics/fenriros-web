@@ -1,0 +1,48 @@
+---
+.title = "Software made for FenrirOS",
+.date = .date("2026-12-15T00:00:00"),
+.layout = "page.shtml",
+---
+
+*Draft wording. Not final.*
+
+Most of what runs on FenrirOS is other people's free software, packaged by us. But a growing part was written for this system, mostly in Zig, by its maintainer with AI help (see [how it is made](/contribute/)).
+Each project has its own repository at [github.com/BearzRobotics](https://github.com/BearzRobotics). Many are young: read each project's README for its state.
+
+# The system
+
+- **dkbuild**: the package builder. TOML recipes in, signed apk packages and a repository out, built in an unprivileged sandbox on musl and LLVM. Every package in the repository comes from it.
+- **dksh**: a classic interactive shell (pipelines, redirection, job control, tab completion) with a scripting language that reads like C instead of `sh`. Not POSIX, so it is never `/bin/sh`; it is an optional login shell, and our own tools are written in it.
+- **dklilo**: a modern LILO, a small boot loader in pure Zig with LILO's simple configuration file. It boots Linux and Windows.
+- **dkinstaller**: the installer, a text interface that partitions, installs from the network or from a repository disc, and can upgrade an installed system.
+- **dksysconf**: system setup after packages change: rebuilding the caches programs read, creating accounts and directories, keeping the previous kernel, adding boot entries, repair.
+- **dkman**: a manual page tool meant to replace `man(1)`. It reads compressed pages in process and renders both roff and Markdown.
+- **dkfreeze**: reset on reboot. An OverlayFS layer over a read-only root, cleared at every boot; made for library and lab computers.
+
+# The desktop and the console
+
+- **dkde**: a small Wayland desktop shell with the layout of classic Windows (taskbar, start menu) and a matching set of applications, written in Zig. It has its own compositor, panel, greeter, file manager, editor and more.
+- **dkconsole**: a text console for Linux virtual terminals that replaces `agetty`. It draws a login prompt straight on the display (KMS/DRM, no X or Wayland) and reads the keyboard from evdev.
+- **dkterm**: the terminal engine shared by the terminal programs in the family (the dkde terminal and dkconsole).
+
+# Utilities
+
+- **util-core**: core utilities in Zig (`ls`, `cat`, `cp`, `sort`, `date`, `find`, `sed` and others), as a library plus thin command-line wrappers.
+- **util-unix**: Unix and POSIX utilities in Zig, in the same shape: a library with thin commands.
+- **util-terminal**: terminal utilities and protocol implementations. Early.
+
+GNU tools remain available beside them: the Zig utilities are meant to become the default only after a clean build and real use.
+
+# Libraries
+
+Pure-Zig libraries written for the above and usable on their own: **toml-zig** (TOML 1.0 and 1.1), **yaml-zig** (YAML 1.2 that keeps comments), **xml-zig**, **md-zig** (CommonMark), **regex-zig** (Perl, POSIX, Oniguruma and Rust syntaxes), **pdf-zig**, **ebook-zig** (EPUB and others), **gtroff-zig** (roff to Markdown), **kitty-zig** (the Kitty graphics protocol).
+
+# Services and extras
+
+- **dkpkgs**: turns an apk repository into the data for the [package browser](/packages/).
+- **dkscripture**: quotes from the Douay-Rheims Bible and the Catechisms, for the console.
+- **dksearch**: a self-hostable search engine with its own full-text index, working offline. Pre-release.
+
+# Why
+
+A system built from parts that were written together can be small, documented and understood by one person and a few helpers. That is the aim; the [principles](/principles/) say how.

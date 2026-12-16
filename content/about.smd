@@ -9,7 +9,7 @@ FenrirOS is made by one maintainer, with AI help (see [how it is made](/contribu
 # What it is
 
 - **Base:** musl libc, dinit for init, apk for packages, an LLVM-first toolchain.
-- **Userland:** util-core and util-unix, written in Zig, with GNU tools still available.
+- **Userland:** util-core and util-unix, written in Zig, with GNU tools still available. The shell is dksh.
 - **Desktop:** dkde, a desktop written for FenrirOS.
 - **Security:** hardened builds, SELinux, firewalld.
 
@@ -17,4 +17,5 @@ FenrirOS is made by one maintainer, with AI help (see [how it is made](/contribu
 
 - How the system is meant to be built: [Design principles](/principles/)
 - Source and recipes: [github.com/BearzRobotics](https://github.com/BearzRobotics)
+- The software written for FenrirOS (the shell, desktop, console, boot loader, utilities): [Software](/software/)
 - How it is made, how AI is used, and how to help: [Contribute](/contribute/)
