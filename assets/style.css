@@ -76,5 +76,6 @@ pre code .property { color: #7c4a03; }
 pre code .function { color: #1d5c7a; }
 pre code .keyword { color: #9a3412; font-weight: 600; }
 pre code .number { color: #8a4b08; }
+pre code .type { color: #5b3a8a; }
 pre code .string { color: #3f6212; }
 pre code .comment { color: #7a6445; font-style: italic; }

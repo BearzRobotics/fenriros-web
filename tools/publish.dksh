@@ -6,6 +6,7 @@
 #                  tree, which is what contrib/caddy/Caddyfile of dkbuild serves)
 #     --dry-run    build, then only list what the copy would change
 #     --keep       keep the scratch build folder
+# Code blocks are re-coloured with Pygments if python3 and Pygments are there (tools/highlight.py); if not, the site goes out anyway.
 # sitemap.xml and robots.txt are generated into the build (tools/gen-sitemap.dksh) before the copy.
 # `zine release` writes into a scratch folder next to the tree (same disk), never into the served folder, so a failed build
 # leaves the live site as it was. rsync then makes the destination equal to the build: files that no longer exist are
@@ -57,6 +58,13 @@ if (built.status != 0 || !exists("${out}/index.html")) {
 	printErr("error: the build failed; nothing was copied and the live site is as it was\n")
 	exit(1)
 }
+# Optional extra: code blocks re-coloured with Pygments (tools/highlight.py; dksh blocks too, once the dksh project's lexer is installed).
+# Any failure (no python3, no Pygments, an error) only prints a note: the site is published with zine's own colours.
+if (status(which python3 > /dev/null 2>&1) == 0) {
+	const hl = capture(python3 -I tools/highlight.py "${out}")
+	if (hl.out != "") { print(hl.out) }
+	if (hl.status != 0) { printErr("note: code highlighting skipped (${text.trim(hl.err) == "" ? "status ${hl.status}" : text.trim(hl.err)}); the site is published without it\n") }
+} else { printErr("note: python3 not found; code highlighting skipped\n") }
 # the sitemap and robots.txt, made from the build so they always match the pages
 dksh tools/gen-sitemap.dksh "${out}"
 const count = int($(find "${out}" -type f | wc -l))
