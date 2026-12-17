@@ -32,7 +32,7 @@ wget, curl, and links (text based browser) -- I will not be implementing age ver
 issues. (possibly dedicated blog post for this in future)
 
 
-If you just want to test it out you can download this [image](https://dakotajkeeler.com/download/disk-003.tar.xz)
+If you just want to test it out you can download this [image](https://fenriros.dev/archive/blog/download/disk-003.tar.xz)
 
 ```sh
 tar -xf disk-003.tar.xz 

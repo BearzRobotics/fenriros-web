@@ -16,11 +16,11 @@ The packages you should have are
 The goal of this blog post is to try and get a working llvm setup or decided if it's not worth it and go with gcc.
 
 
-If you just want to test it out you can download this [image](https://dakotajkeeler.com/download/disk-002.img.xz)
+If you just want to test it out you can download this [image](https://fenriros.dev/archive/blog/download/disk-002.img.xz)
 
 ```sh
 # download the disk image
-wget https://dakotajkeeler.com/download/disk-002.img.xz
+wget https://fenriros.dev/archive/blog/download/disk-002.img.xz
 
 # Extract the image
 xz -d disk-002.img.xz
