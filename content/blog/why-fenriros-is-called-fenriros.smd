@@ -23,7 +23,7 @@ I have not used any of these and I describe them only from their public pages. I
 
 The FenrirOS this site is about is built from source by one person, with AI help and with the people who test it:
 
-- **Not based on another distribution.** Every package is built from a recipe in [dkbuild](/docs/), my own build tool.
+- **Not based on another distribution.** Every package is built from a recipe in [dkbuild](/docs/dkbuild/), my own build tool.
 - **musl, dinit and apk.** Not glibc, not systemd, not OpenRC, not pacman.
 - **An LLVM-first toolchain**, with a userland written partly in Zig (util-core, util-unix), the shell dksh and the desktop dkde.
 - **Home:** this site, fenriros.dev. If you got an ISO from somewhere else, it is not mine.
