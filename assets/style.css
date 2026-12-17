@@ -68,3 +68,13 @@ main:has(> .docs) { max-width: 80rem; }
   pre { font-size: .85rem; }
   table { display: block; overflow-x: auto; }
 }
+
+/* Code blocks: zine marks the tokens with spans (class names from its tree-sitter highlighting). Colours from the warm theme, each at least 5:1 on --surface.
+   Order matters: a token can carry several classes ("string constant operator"); the later rule wins. A bare .constant (most words of a shell line) stays the text colour. */
+pre code .operator { color: #6f5535; }
+pre code .property { color: #7c4a03; }
+pre code .function { color: #1d5c7a; }
+pre code .keyword { color: #9a3412; font-weight: 600; }
+pre code .number { color: #8a4b08; }
+pre code .string { color: #3f6212; }
+pre code .comment { color: #7a6445; font-style: italic; }
