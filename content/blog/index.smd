@@ -2,6 +2,14 @@
 .title = "Blog",
 .date = .date("2026-12-09T00:00:00"),
 .layout = "blog.shtml",
+.alternatives = [
+    .{
+        .name = "rss",
+        .layout = "rss.xml",
+        .output = "feed.xml",
+        .type = "application/rss+xml",
+    },
+],
 ---
 
 News and notes about FenrirOS. Posts from my earlier blog (dakotajkeeler.com, 2026) are kept in the [archive](/blog/archive/).

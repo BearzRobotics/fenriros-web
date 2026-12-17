@@ -6,6 +6,7 @@
     <title id="title"><super></title>
     <link rel="stylesheet" href="/style.css">
     <link rel="icon" type="image/svg+xml" href="/img/wolf.svg">
+    <link rel="alternate" type="application/rss+xml" title="FenrirOS blog" href="/blog/feed.xml">
   </head>
   <body>
     <header>

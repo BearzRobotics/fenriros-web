@@ -1,0 +1,17 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>FenrirOS blog</title>
+    <link>https://fenriros.dev/blog/</link>
+    <description>News and notes about FenrirOS</description>
+    <language>en</language>
+    <atom:link href="https://fenriros.dev/blog/feed.xml" rel="self" type="application/rss+xml"></atom:link>
+    <ctx :loop="$page.subpages()">
+      <item :if="$loop.it.title.eql('Blog archive').not()">
+        <title :text="$loop.it.title"></title>
+        <link><ctx :text="$site.host_url"></ctx><ctx :text="$loop.it.link()"></ctx></link>
+        <guid><ctx :text="$site.host_url"></ctx><ctx :text="$loop.it.link()"></ctx></guid>
+        <pubDate :text="$loop.it.date.formatHTTP()"></pubDate>
+      </item>
+    </ctx>
+  </channel>
+</rss>
