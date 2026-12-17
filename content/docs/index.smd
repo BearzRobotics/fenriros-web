@@ -27,6 +27,7 @@ These pages are about the system you run. On an installed system they are in `/u
 | [updating.md](/docs/updating/) | apk: installing, updating |
 | [milestones.md](/docs/milestones/) | version numbers, and the archive of each milestone |
 | [flatpak.md](/docs/flatpak/) | applications from Flathub |
+| [containers.md](/docs/containers/) | Podman, Docker, Incus and Distrobox, for those who want containers |
 | [console.md](/docs/console/) | text consoles |
 | [kernels.md](/docs/kernels/) | new kernels, and building your own |
 | [tools.md](/docs/tools/) | the GNU tools or the Zig tools |

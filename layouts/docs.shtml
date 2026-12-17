@@ -21,6 +21,7 @@
       <a href="/docs/updating/" aria-current="$page.link().eql('/docs/updating/').then('page', 'false')">Software</a>
       <a href="/docs/milestones/" aria-current="$page.link().eql('/docs/milestones/').then('page', 'false')">Milestones</a>
       <a href="/docs/flatpak/" aria-current="$page.link().eql('/docs/flatpak/').then('page', 'false')">Flatpak</a>
+      <a href="/docs/containers/" aria-current="$page.link().eql('/docs/containers/').then('page', 'false')">Containers</a>
       <a href="/docs/console/" aria-current="$page.link().eql('/docs/console/').then('page', 'false')">Consoles</a>
       <a href="/docs/kernels/" aria-current="$page.link().eql('/docs/kernels/').then('page', 'false')">Kernels</a>
       <a href="/docs/tools/" aria-current="$page.link().eql('/docs/tools/').then('page', 'false')">System tools</a>
