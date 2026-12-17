@@ -1,10 +1,20 @@
 ---
-.title = "Stable is unstable, for now",
+.title = "FenrirOS beta",
 .date = .date("2026-12-16T00:00:00"),
 .authors = ["Dakota James Owen Keeler"],
 .layout = "post.shtml",
 .draft = true,
 ---
+
+<!-- DRAFT for the beta announcement. The part "Stable is unstable, for now" below must stay in it (the user, 2026-12-16). Fill in the TODO lines when the ISOs exist. -->
+
+The first FenrirOS beta is here. TODO: one paragraph, in the first person: what it is, who it is for, that it is a beta and will have bugs.
+
+# What you can download
+
+TODO: the ISOs and what each is for (dkde, dkde-devel, wsl, wsl-devel, server), with their sizes, sha256 sums and the date in the file name. This first beta uses the GNU userland; the util-core and util-unix default comes later.
+
+# Stable is unstable, for now
 
 FenrirOS has two package channels, **stable** and **unstable** (see [updating](/docs/updating/)). The idea is that unstable is whatever the build machine has just made, and stable is a snapshot of it that I have promoted after it has been tried. Systems follow one of them.
 
@@ -15,12 +25,16 @@ I have not promoted a snapshot yet, and I do not want the first beta to wait for
 - **Nothing to do on your side.** Do not edit `/etc/apk/repositories` to chase unstable; stable already is. When real snapshots start, the address stays the same, so your system just begins to get the slower channel.
 - **When it changes, I will say so here.** The first promoted snapshot will have its own post, and from that day stable lags unstable on purpose.
 
-# Why do it this way
+## Why do it this way
 
 Two channels need a build I trust enough to call stable, and that needs people running it. The images and the repository layout are ready for the two channels, so the addresses will not change later; only what stable points at does.
 
-# If something breaks
+## If something breaks
 
 - `apk upgrade` can be repeated after the next package build; many breakages are a half-finished update.
 - Run `sudo dkreport` and attach the report to an issue (it removes your host name, user names and addresses, and asks before anything goes in).
 - Packages not built yet are not in the repository; the [software list](/software/) says what exists.
+
+# Where to report bugs
+
+TODO: the issue tracker address, and `sudo dkreport` (it removes your host name, user names and addresses, and asks before anything goes in).
