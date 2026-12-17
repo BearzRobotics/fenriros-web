@@ -1,0 +1,45 @@
+---
+.title = "The name behind the OS",
+.date = .date("2026-12-16T00:00:00"),
+.authors = ["Dakota James Owen Keeler"],
+.layout = "post.shtml",
+.draft = false,
+---
+
+I was checking to see if my website was findable by Google and stumbled on multiple other Linux projects using fenrir in their name.
+All of them seem quite recent too. Since the name is shared by more than one project, I want to say so plainly.
+
+# The projects I know of
+
+| Project | What it is, as far as I can tell | Status when I looked |
+|---|---|---|
+| Fenrir Linux | An Artix-based gaming distribution using OpenRC | Early development |
+| FenrirOS (German) | A Linux distribution developed by Jan Koester | RC5 |
+| Fenrir | A Linux distribution maintained by lawki | Downloadable ISO, October 2026 |
+
+I have not used any of these and I describe them only from their public pages. If I got a detail wrong, tell me and I will fix it.
+
+# Which one is mine
+
+The FenrirOS this site is about is built from source by one person, with AI help and with the people who test it:
+
+- **Not based on another distribution.** Every package is built from a recipe in [dkbuild](/docs/), my own build tool.
+- **musl, dinit and apk.** Not glibc, not systemd, not OpenRC, not pacman.
+- **An LLVM-first toolchain**, with a userland written partly in Zig (util-core, util-unix), the shell dksh and the desktop dkde.
+- **Home:** this site, fenriros.dev. If you got an ISO from somewhere else, it is not mine.
+
+None of these projects shares code, people or infrastructure with the others, and I have no part in theirs.
+I was not aware of the other projects when I picked the name for my distro. Simply put it's based on a nickname
+my friends gave me ~7 years ago. -- I just found out about Spice and Wolf and got hooked. It lead to me buying all
+the light novels and reading them. (I've read everything up to the last couple spring logs and the last couple
+of the spin off books)
+
+In response to that my friend dubbed me "HolyFenrir", and that name has stuck ever since. As it currently stands
+I have no intention of renaming my distro. Though I wish the other projects the best of luck and let the
+best Linux win!
+
+# What to do if you are confused
+
+- Check the address: mine is fenriros.dev, with packages at repo.fenriros.dev.
+- Check the base: `cat /etc/os-release` on mine says FenrirOS and apk is the package manager.
+- If you are filing a bug, say which Fenrir you mean. If it is mine, the [contribute page](/contribute/) says where to send it.
