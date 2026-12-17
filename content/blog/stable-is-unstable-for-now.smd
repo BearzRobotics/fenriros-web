@@ -1,0 +1,26 @@
+---
+.title = "Stable is unstable, for now",
+.date = .date("2026-12-16T00:00:00"),
+.authors = ["Dakota James Owen Keeler"],
+.layout = "post.shtml",
+.draft = true,
+---
+
+FenrirOS has two package channels, **stable** and **unstable** (see [updating](/docs/updating/)). The idea is that unstable is whatever the build machine has just made, and stable is a snapshot of it that I have promoted after it has been tried. Systems follow one of them.
+
+I have not promoted a snapshot yet, and I do not want the first beta to wait for one. So, for now:
+
+- **`https://repo.fenriros.dev/stable/` serves exactly the same files as `https://repo.fenriros.dev/unstable/`.** Every image points at the stable address, so a fresh install follows the newest packages from the first `apk update`.
+- **That means "stable" is not stable yet.** A package can change, break or move between two updates. This is a beta: expect bugs, and please report them.
+- **Nothing to do on your side.** Do not edit `/etc/apk/repositories` to chase unstable; stable already is. When real snapshots start, the address stays the same, so your system just begins to get the slower channel.
+- **When it changes, I will say so here.** The first promoted snapshot will have its own post, and from that day stable lags unstable on purpose.
+
+# Why do it this way
+
+Two channels need a build I trust enough to call stable, and that needs people running it. The images and the repository layout are ready for the two channels, so the addresses will not change later; only what stable points at does.
+
+# If something breaks
+
+- `apk upgrade` can be repeated after the next package build; many breakages are a half-finished update.
+- Run `sudo dkreport` and attach the report to an issue (it removes your host name, user names and addresses, and asks before anything goes in).
+- Packages not built yet are not in the repository; the [software list](/software/) says what exists.
