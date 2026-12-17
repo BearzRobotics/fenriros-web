@@ -11,7 +11,7 @@ echo "sync-docs: no $src/README.md" >&2; exit 1; }
 # A page that is not listed here is added under "More".
 sections='Start|index:Overview documentation:Reading_the_manuals
 Installing|installing:Installing dual-boot:Dual_boot manual-install:Manual_install filesystems:File_systems boot-loader:Boot_loaders repository-iso:Repository_ISO wsl2:WSL2
-Using_the_system|shells:Shells updating:Software milestones:Milestones flatpak:Flatpak console:Consoles kernels:Kernels tools:System_tools alternatives:Alternatives reporting:Reporting_a_problem
+Using_the_system|shells:Shells updating:Software milestones:Milestones flatpak:Flatpak containers:Containers console:Consoles kernels:Kernels tools:System_tools alternatives:Alternatives reporting:Reporting_a_problem
 Repair_and_internals|recovery:Recovery initramfs:Initramfs selinux:SELinux hardening:Security dkbuild:How_it_is_built'
 
 # shellcheck disable=SC2016 # $page is for zine, not the shell
