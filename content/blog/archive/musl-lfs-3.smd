@@ -9,7 +9,7 @@
 # Intro
 
 This is the third blog post in the series. If you did not follow along with the first two you need to follow this guide.
-[first post](https://dakotajkeeler.com/blog/Mini-Distro/Musl-based-LFS-001/), [second post](https://dakotajkeeler.com/blog/Mini-Distro/Musl-based-LFS-002/)
+[first post](/blog/archive/musl-lfs-1/), [second post](/blog/archive/musl-lfs-2/)
 
 The initial plan was to roughly follow the order in the LFS 12.3 book. However, with needed musl deps and how I built the 
 system with the host compiler using the --sysroot. However, we're adding a few packages to get network support, curl, wget, etc. Cmake for llvm introduces quite a lot of deps as well. We're also going to be building dinit as our init system.

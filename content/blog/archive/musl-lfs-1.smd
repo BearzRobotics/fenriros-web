@@ -7,7 +7,7 @@
 ---
 
 
-If you followed along with my previous blog [post](https://dakotajkeeler.com/blog/Mini-Distro/Mini-Distro-Busybox/) you know we built a mini distro
+If you followed along with my previous blog [post](/blog/archive/micro-distro-with-busybox/) you know we built a mini distro
 for our user land. Today we're going to revisit the idea but use GNU user land built against the [musl](https://musl.libc.org/) libc.
 
 

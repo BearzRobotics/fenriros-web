@@ -7,7 +7,7 @@
 ---
 
 
-If you have not alreay read the last [blog](https://dakotajkeeler.com/blog/Mini-Distro/Musl-based-LFS-001/) do that first.
+If you have not alreay read the last [blog](/blog/archive/musl-lfs-1/) do that first.
 This blog post assumes you already have a working chroot and bootable system in qemu.
 
 The packages you should have are
