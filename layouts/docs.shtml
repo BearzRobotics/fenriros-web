@@ -27,6 +27,10 @@
       <a href="/docs/tools/" aria-current="$page.link().eql('/docs/tools/').then('page', 'false')">System tools</a>
       <a href="/docs/alternatives/" aria-current="$page.link().eql('/docs/alternatives/').then('page', 'false')">Alternatives</a>
       <a href="/docs/reporting/" aria-current="$page.link().eql('/docs/reporting/').then('page', 'false')">Reporting a problem</a>
+      <h4>Servers</h4>
+      <a href="/docs/mox/" aria-current="$page.link().eql('/docs/mox/').then('page', 'false')">Mail server (mox)</a>
+      <a href="/docs/prosody/" aria-current="$page.link().eql('/docs/prosody/').then('page', 'false')">Chat server (Prosody)</a>
+      <a href="/docs/vaultwarden/" aria-current="$page.link().eql('/docs/vaultwarden/').then('page', 'false')">Password vault (Vaultwarden)</a>
       <h4>Repair and internals</h4>
       <a href="/docs/recovery/" aria-current="$page.link().eql('/docs/recovery/').then('page', 'false')">Recovery</a>
       <a href="/docs/initramfs/" aria-current="$page.link().eql('/docs/initramfs/').then('page', 'false')">Initramfs</a>
