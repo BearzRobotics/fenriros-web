@@ -11,6 +11,28 @@ decisions, run the builds, make the releases and answer people. Commits written 
 
 This is stated plainly because you should know it before you trust the system, and because it is why help is needed: one person cannot test, review and keep up with this much software alone.
 
+# Using AI: what it gives and what it costs
+
+Whether to use these tools, for FenrirOS or on your own machine, is your decision. This is what I think you should weigh.
+
+**What it can give you**
+
+- **Reach.** One person can package, port and document far more than alone.
+- **Explanations.** An error message, a build log or an unfamiliar program can be explained in your own words, as often as you ask.
+- **A second reader.** It finds some bugs and gaps that the author has stopped seeing.
+- **Less drudgery.** Repetitive edits, first drafts and test scripts take less time.
+
+**What it can cost you**
+
+- **Confident mistakes.** A wrong answer often reads exactly like a right one: an invented option, a test that checks nothing, a "fixed" that was never run.
+- **Understanding.** If you accept what you cannot explain, you learn less, and you are stuck when it breaks.
+- **Privacy.** With a hosted service, what you type and what the tool reads leave your machine for a company's servers. A model you run yourself avoids that, and needs capable hardware.
+- **Access.** A tool that can run commands can do anything your account can, including deleting files or changing a server. A separate key, no unattended root and backups limit the damage.
+- **Dependence and price.** A service can change its terms, its price or its behaviour, or go away.
+- **Open questions.** How copyright applies to what a model learned from and what it writes is not settled everywhere, and training and running models uses a lot of electricity.
+
+**Ways to keep the gains and limit the costs:** read what it writes before you use it, build and test before you believe it, keep secrets and other people's data out of it, and be able to say why a change is there.
+
 # Contributors are welcome
 
 Testing, bug reports, recipes, documentation, translations, and packages you use every day. After the public beta the project will stop changing underneath contributors:
