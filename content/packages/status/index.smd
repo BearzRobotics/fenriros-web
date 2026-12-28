@@ -1,0 +1,5 @@
+---
+.title = "Build status",
+.date = .date("2026-12-27T00:00:00"),
+.layout = "packages-status.shtml",
+---

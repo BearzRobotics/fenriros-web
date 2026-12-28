@@ -1,0 +1,12 @@
+<extend template="base.shtml">
+  <title id="title" :text="$page.title"></title>
+  <main id="content">
+    <nav class="subnav"><a href="/packages/">Packages</a> <a href="/packages/contents/">Search files</a> <a href="/packages/status/">Build status</a></nav>
+    <h1 :text="$page.title"></h1>
+    <p>What the build server is doing: what it builds now, what it will build, what it built and what failed, and whether the
+      repository is consistent. When packages wait for a library that is being rebuilt, an upgrade can leave programs that do
+      not start: wait until the check below says the repository is consistent.</p>
+    <div id="status" data-src="https://repo.fenriros.dev/status/status.json"><noscript>The build status needs JavaScript; the data is at
+      <a href="https://repo.fenriros.dev/status/status.json">repo.fenriros.dev/status/status.json</a>.</noscript></div>
+    <script src="/status.js" defer></script>
+  </main>
