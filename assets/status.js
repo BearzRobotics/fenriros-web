@@ -57,12 +57,18 @@
     var repo = s.repo;
     if (!repo) {
       advice.appendChild(el("p", { text: "The repository has not been checked yet." }));
-    } else if (repo.broken > 0) {
-      advice.appendChild(el("h3", { text: "Wait before updating" }));
-      advice.appendChild(el("p", { text: plural(repo.broken, "package") + " of " + repo.packages + " in the repository need something no package in it provides yet, usually a library that moved to a new version while the programs that use it are still being rebuilt. An upgrade now can leave those programs unable to start." }));
     } else {
-      advice.appendChild(el("h3", { text: "The repository is consistent" }));
-      advice.appendChild(el("p", { text: "Every dependency of the " + repo.packages + " packages is in the repository. " + (running.length || s.planned_total ? "Builds are still running, so more updates will follow." : "Nothing is building.") }));
+      // new_broken: what broke since the last run ended (older status files have only broken)
+      var fresh = repo.new_broken !== undefined ? repo.new_broken : repo.broken;
+      var gaps = repo.broken - fresh;
+      if (fresh > 0) {
+        advice.appendChild(el("h3", { text: "Wait before updating" }));
+        advice.appendChild(el("p", { text: plural(fresh, "package") + " of " + repo.packages + " in the repository need something no package in it provides yet, usually a library that moved to a new version while the programs that use it are still being rebuilt. An upgrade now can leave those programs unable to start." }));
+      } else {
+        advice.appendChild(el("h3", { text: "Safe to update" }));
+        advice.appendChild(el("p", { text: "Nothing in the repository has lost a dependency since the last build run ended. " + (running.length || s.planned_total ? "Builds are still running, so more updates will follow." : "Nothing is building.") }));
+      }
+      if (gaps > 0) advice.appendChild(el("p", { "class": "meta", text: plural(gaps, "package") + " have long-standing gaps: a dependency that has not been packaged yet (they are listed below). They cannot be installed, but an update does not touch them." }));
     }
     if (repo) advice.appendChild(el("p", { "class": "meta" }, ["Checked ", when(repo.checked, now), "."]));
     out.push(advice);
@@ -83,11 +89,13 @@
 
     if (repo && repo.missing && repo.missing.length) {
       out = out.concat(section("Missing dependencies", [
-        el("p", { text: "What packages in the repository need and no package provides, with the packages that need it." }),
+        el("p", { text: "What packages in the repository need and no package provides, with the packages that need it. New: missing since the last build run ended, or a library that moved to a new version; the others are long-standing gaps." }),
         el("table", {}, [
-          el("thead", {}, [el("tr", {}, [el("th", { text: "Needs" }), el("th", { text: "Packages" }), el("th", { text: "Among them" })])]),
+          el("thead", {}, [el("tr", {}, [el("th", { text: "Needs" }), el("th", { text: "Since" }), el("th", { text: "Packages" }), el("th", { text: "Among them" })])]),
           el("tbody", {}, repo.missing.map(function (m) {
-            return el("tr", {}, [el("td", {}, [el("code", { text: m.dependency })]), el("td", { text: String(m.dependents) }), el("td", { text: m.examples.join(", ") + (m.dependents > m.examples.length ? ", ..." : "") })]);
+            var since = el("td", { text: m.new === false ? "long-standing" : "new" });
+            if (m.new !== false) since.setAttribute("class", "error");
+            return el("tr", {}, [el("td", {}, [el("code", { text: m.dependency })]), since, el("td", { text: String(m.dependents) }), el("td", { text: m.examples.join(", ") + (m.dependents > m.examples.length ? ", ..." : "") })]);
           }))
         ])
       ]));
