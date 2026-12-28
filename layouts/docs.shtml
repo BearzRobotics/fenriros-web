@@ -38,6 +38,9 @@
       <a href="/docs/selinux/" aria-current="$page.link().eql('/docs/selinux/').then('page', 'false')">SELinux</a>
       <a href="/docs/hardening/" aria-current="$page.link().eql('/docs/hardening/').then('page', 'false')">Security</a>
       <a href="/docs/dkbuild/" aria-current="$page.link().eql('/docs/dkbuild/').then('page', 'false')">How it is built</a>
+      <h4>More</h4>
+      <a href="/docs/remote-desktop/" aria-current="$page.link().eql('/docs/remote-desktop/').then('page', 'false')">remote-desktop</a>
+      <a href="/docs/vpn/" aria-current="$page.link().eql('/docs/vpn/').then('page', 'false')">vpn</a>
     </aside>
     <article><h1 :text="$page.title"></h1><div :html="$page.content()"></div></article>
   </div>

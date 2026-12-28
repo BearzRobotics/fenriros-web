@@ -31,6 +31,8 @@ These pages are about the system you run. On an installed system they are in `/u
 | [mox.md](/docs/mox/) | a mail server: mox (SMTP, IMAP, webmail), and the DNS it needs |
 | [prosody.md](/docs/prosody/) | a chat server: Prosody (XMPP) |
 | [vaultwarden.md](/docs/vaultwarden/) | a password vault: Vaultwarden (Bitwarden-compatible) |
+| [vpn.md](/docs/vpn/) | reaching your network from outside: WireGuard, OpenVPN, headscale |
+| [remote-desktop.md](/docs/remote-desktop/) | reaching a desktop from another machine: wayvnc, x11vnc, xrdp, waypipe, ssh -X |
 | [console.md](/docs/console/) | text consoles |
 | [kernels.md](/docs/kernels/) | new kernels, and building your own |
 | [tools.md](/docs/tools/) | the GNU tools or the Zig tools |
@@ -46,3 +48,7 @@ These pages are about the system you run. On an installed system they are in `/u
 | [selinux.md](/docs/selinux/) | SELinux and dksysconf |
 | [hardening.md](/docs/hardening/) | security features of the build |
 | [dkbuild.md](/docs/dkbuild/) | how the distribution is built |
+
+# Improving these pages
+
+These pages are plain Markdown files in the dkbuild repository (`docs/os/`), installed by the `fenriros-doc` package. Found a mistake, or something missing? See https://fenriros.dev/contribute/ (or CONTRIBUTING.md in the repository) for how to send a fix.
