@@ -1,0 +1,110 @@
+---
+.title = "FenrirOS tools on Ubuntu and Debian",
+.date = .date("2026-12-10T00:00:00"),
+.layout = "docs.shtml",
+---
+
+FenrirOS's own command-line tools come as `.deb` packages too, so you can try them on the system you already run,
+without installing FenrirOS. They are made for Ubuntu 26.04 LTS and work on other Ubuntu and Debian releases on
+64-bit PCs (amd64). They change nothing on the system until you choose to use them: Ubuntu's own `ls`, `sh`
+and console keep working as before.
+
+| Package | What it is |
+|---|---|
+| `dksh` | FenrirOS's shell, written in Zig, with `jctl` for the systemd journal |
+| `util-core` | the core commands (`ls`, `cp`, `cat`, `sort` and over a hundred more), with structured output |
+| `util-unix` | system and permission commands: `id`, `chmod`, `chown`, `kill`, `who`, `uname`, `stty`, a POSIX `sh` and more |
+| `util-terminal` | terminal programs: a file manager (`fm`) and picture viewers (`iview`, `icat`, `iinfo`, `ithumb`) |
+| `dkconsole` | a text console for the virtual terminals (tty1 to tty9), in place of the normal login prompt |
+
+# Adding the repository
+
+The packages are signed. First fetch the key and check it:
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/fenriros-apt.gpg https://repo.fenriros.dev/apt/fenriros-apt.gpg
+gpg --show-keys /usr/share/keyrings/fenriros-apt.gpg
+```
+
+The fingerprint it shows must be `0D07 5B0C 59CF 33C8 16A0  04FF F424 7054 160E 9F30`. If it is not, delete the
+file and stop. Then tell apt where the packages are:
+
+```sh
+sudo tee /etc/apt/sources.list.d/fenriros.sources << 'EOF'
+Types: deb
+URIs: https://repo.fenriros.dev/apt
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/fenriros-apt.gpg
+EOF
+sudo apt update
+```
+
+`Signed-By` trusts this key for this repository only, not for Ubuntu's own packages.
+
+# Installing
+
+```sh
+sudo apt install dksh util-core util-unix util-terminal dkconsole
+```
+
+Or only the ones you want. `apt upgrade` updates them with the rest of the system.
+
+# Trying them
+
+**dksh.** Start it from your usual shell with `dksh`, and `exit` to leave. To make it your login shell:
+`chsh -s /usr/bin/dksh` (log out and in again; `chsh -s /bin/bash` goes back). It never becomes `/bin/sh`, so
+scripts are not affected. [shells.md](/docs/shells/) shows what it does; `man dksh` is the manual.
+It can call C libraries on your system (`ffi`), and `jctl` reads the systemd journal from dksh.
+
+**util-core and util-unix.** Their commands live in `/opt/util-core/bin` and `/opt/util-unix/bin`, so Ubuntu's own
+stay the default. Run one directly:
+
+```sh
+util-core ls -l
+util-unix id
+```
+
+or put them first on your PATH, in `~/.profile` (log in again afterwards):
+
+```sh
+PATH="/opt/util-core/bin:/opt/util-unix/bin:/opt/util-terminal/bin:$PATH"
+```
+
+With that, `ls` typed at a prompt is util-core's. util-unix has a `sh`, which then also comes first for what you
+type, but not for scripts that start with `#!/bin/sh`.
+
+**util-terminal.** `util-terminal fm` opens the file manager, `util-terminal icat picture.png` shows a picture in
+the terminal. The short names (`fm`, `icat`, ...) are in `/opt/util-terminal/bin`, because Ubuntu has other
+programs called `fm`, `icat` and `iinfo`.
+
+**dkconsole.** It runs on a text terminal (Ctrl+Alt+F3 and so on), not in a window, and starts on none until you
+choose one. To put it on tty3 instead of the normal login prompt:
+
+```sh
+sudo systemctl disable getty@tty3.service
+sudo systemctl enable --now dktty3.service
+```
+
+Undo it with the same two commands the other way round (`disable --now dktty3`, `enable --now getty@tty3`).
+
+# Removing it all
+
+```sh
+sudo apt remove dksh dkconsole util-core util-unix util-terminal
+sudo rm /etc/apt/sources.list.d/fenriros.sources /usr/share/keyrings/fenriros-apt.gpg
+sudo apt update
+```
+
+If dksh was your login shell, change it back first (`chsh -s /bin/bash`).
+
+# How they differ from FenrirOS
+
+They are the same versions as in FenrirOS, built as self-contained programs that need nothing from Ubuntu, so one
+set of packages fits every release. On FenrirOS, installing `util-core-default` makes util-core's commands the
+system's; here they stay beside Ubuntu's. dkconsole uses systemd units here, dinit services on FenrirOS. dkde,
+the desktop, is not packaged for Ubuntu.
+
+Problems: [reporting.md](/docs/reporting/). How the repository is made: `docs/apt-repository.md` in the dkbuild
+source.

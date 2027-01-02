@@ -40,6 +40,7 @@
       <a href="/docs/dkbuild/" aria-current="$page.link().eql('/docs/dkbuild/').then('page', 'false')">How it is built</a>
       <h4>More</h4>
       <a href="/docs/remote-desktop/" aria-current="$page.link().eql('/docs/remote-desktop/').then('page', 'false')">remote-desktop</a>
+      <a href="/docs/ubuntu/" aria-current="$page.link().eql('/docs/ubuntu/').then('page', 'false')">ubuntu</a>
       <a href="/docs/vpn/" aria-current="$page.link().eql('/docs/vpn/').then('page', 'false')">vpn</a>
     </aside>
     <article><h1 :text="$page.title"></h1><div :html="$page.content()"></div></article>
