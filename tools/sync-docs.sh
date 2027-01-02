@@ -5,8 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 src=${1:-../dkbuild}/docs/os
-[ -f "$src/README.md" ] || { write_layout > layouts/docs.shtml
-echo "sync-docs: no $src/README.md" >&2; exit 1; }
+[ -f "$src/README.md" ] || { echo "sync-docs: no $src/README.md" >&2; exit 1; }
 # The side panel: "Section|page page ..."; a page's label is the part after ":" (underscores are spaces).
 # A page that is not listed here is added under "More".
 sections='Start|index:Overview documentation:Reading_the_manuals
@@ -65,8 +64,7 @@ mkdir -p content/docs
 for f in "$src"/*.md; do
     name=$(basename "$f" .md)
     title=$(sed -n '1s/^# *//p' "$f" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    [ -n "$title" ] || { write_layout > layouts/docs.shtml
-echo "sync-docs: $f does not start with a '# ' title" >&2; exit 1; }
+    [ -n "$title" ] || { echo "sync-docs: $f does not start with a '# ' title" >&2; exit 1; }
     out=content/docs/$name.smd
     [ "$name" != README ] || out=content/docs/index.smd
     {
